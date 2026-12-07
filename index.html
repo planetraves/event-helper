@@ -117,6 +117,30 @@ button.copy:hover { background: var(--accent); color: var(--surface); }
 .act.drop { --c: var(--no); }
 .act.wait { --c: var(--muted); }
 .acts button.copy { font-weight: 600; }
+/* pending actions (not saved yet): dashed orange */
+.pslot { display: flex; gap: 4px; align-items: center; }
+.pslot > :first-child { flex: 1; }
+.acts .is-pend, .acts button.copy.is-pend { border: 1.5px dashed var(--warn) !important; background: color-mix(in srgb, var(--warn) 12%, var(--surface)) !important; color: var(--warn) !important; font-weight: 700; cursor: default; border-radius: 999px; padding: 2px 10px; font-size: 13px; text-align: center; white-space: nowrap; }
+.acts button.copy.is-pend { cursor: pointer; }
+.pend-x { flex: none; width: 22px; height: 22px; padding: 0 !important; border-radius: 50% !important; border: 1px solid var(--line) !important; background: var(--surface) !important; color: var(--muted) !important; font-size: 14px !important; line-height: 1; cursor: pointer; }
+.pend-x:hover { color: var(--no) !important; border-color: var(--no) !important; }
+.item.pend-row { box-shadow: inset 4px 0 0 var(--warn); }
+.editbar.pendbar { color: var(--warn); font-weight: 600; }
+#execbar { position: fixed; top: 10px; right: 14px; z-index: 40; }
+body.gh #execbar { top: 40px; }
+#execbar button { font: inherit; font-size: 16px; font-weight: 700; color: #fff; background: var(--warn); border: 0; border-radius: 999px; padding: 9px 20px; cursor: pointer; box-shadow: 0 6px 20px rgba(20, 18, 50, .25); }
+#execbar button:hover { filter: brightness(1.08); }
+#exec-dlg { border: 1px solid var(--line); border-radius: 14px; padding: 20px 22px; max-width: min(620px, 92vw); background: var(--surface); color: var(--fg); font-family: var(--body); }
+#exec-dlg::backdrop { background: rgba(20, 18, 50, .35); }
+#exec-dlg h2 { margin: 0 0 10px; font-size: 22px; }
+#exec-dlg ul { margin: 0 0 12px; padding: 0; list-style: none; display: grid; gap: 6px; max-height: 50vh; overflow: auto; }
+#exec-dlg li { display: flex; gap: 8px; align-items: center; justify-content: space-between; padding: 6px 10px; border: 1px solid var(--line); border-radius: 8px; font-size: 15px; }
+#exec-dlg .exec-btns { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+#exec-dlg .exec-btns button.act { font: inherit; font-weight: 700; color: #fff; border: 0; border-radius: 999px; padding: 6px 18px; cursor: pointer; }
+#exec-go { background: var(--ok); }
+#exec-clear { background: var(--no); }
+#exec-dlg .exec-note { margin: 0 0 10px; color: var(--muted); font-size: 14px; }
+#exec-dlg .exec-note.err { color: var(--no); font-weight: 600; }
 
 .detail { display: none; padding: 4px 14px 16px 86px; }
 .item.open .detail { display: grid; gap: 12px; }
@@ -179,6 +203,13 @@ footer { color: var(--muted); font-size: 14px; border-top: 1px solid var(--line)
 @media (prefers-reduced-motion: reduce) { .chev { transition: none; } }
 </style>
 
+<div id="execbar" hidden><button type="button" id="exec-open">Exécuter les actions (<b id="exec-n">0</b>)</button></div>
+<dialog id="exec-dlg" aria-labelledby="exec-title">
+  <h2 id="exec-title">Actions à exécuter</h2>
+  <p class="exec-note" id="exec-note"></p>
+  <ul id="exec-list"></ul>
+  <div class="exec-btns"><button type="button" class="act" id="exec-go">Exécuter</button><button type="button" class="act" id="exec-clear">Tout annuler</button><button type="button" class="linkbtn" id="exec-close">Fermer</button></div>
+</dialog>
 <div class="wrap">
   <header>
     <div class="kicker" id="kicker"></div>
@@ -218,16 +249,24 @@ const ongoing = current.filter(e => e.end && e.date < today);
 const dated = current.filter(e => !ongoing.includes(e)).sort((a, b) => a.date.localeCompare(b.date) || (a.time || "").localeCompare(b.time || ""));
 
 let dismissed = new Set();
+// Pending actions: clicks and fiche edits wait here (kept in this browser) until « Exécuter les actions »,
+// which saves them all at once (one commit on GitHub). committed = what is saved; the globals
+// dismissed / relances / queue / edits = committed + pending, which is what the page shows.
+const committed = { dismissed: {}, relances: {}, publish_queue: {}, edits: {} };
+const PKEY = window.__VEILLE_DB ? "veille-pending-gh" : "veille-pending";
+let pending = {};
+try { pending = JSON.parse(localStorage.getItem(PKEY) || "{}") || {}; } catch {}
+let goneC = new Set();  // retired for real (saved): the filters use it, so a pending retreat stays visible
 let db = null;
 const open = new Set();
 let popOpen = null;
 
 const FILTERS = [
-  ["all", "Tous", e => !dismissed.has(e.id), "Tous les événements à venir"],
-  ["missing", "À publier", e => !dismissed.has(e.id) && onSignal(e) && !e.on_site, "Repérés dans nos sources (Signal, sites…) mais pas encore sur planetraves.fr"],
-  ["both", "Repérés et en ligne", e => !dismissed.has(e.id) && onSignal(e) && e.on_site, "Repérés dans nos sources et déjà sur planetraves.fr"],
-  ["site", "Publiés hors veille", e => !dismissed.has(e.id) && !onSignal(e), "Sur planetraves.fr, publiés directement par leurs organisateurs, sans passer par nos sources"],
-  ["gone", "Retirés de la veille", e => dismissed.has(e.id), "Retirés par l'équipe (erreur, hors charte, pas intéressant)"]
+  ["all", "Tous", e => !goneC.has(e.id), "Tous les événements à venir"],
+  ["missing", "À publier", e => !goneC.has(e.id) && onSignal(e) && !e.on_site, "Repérés dans nos sources (Signal, sites…) mais pas encore sur planetraves.fr"],
+  ["both", "Repérés et en ligne", e => !goneC.has(e.id) && onSignal(e) && e.on_site, "Repérés dans nos sources et déjà sur planetraves.fr"],
+  ["site", "Publiés hors veille", e => !goneC.has(e.id) && !onSignal(e), "Sur planetraves.fr, publiés directement par leurs organisateurs, sans passer par nos sources"],
+  ["gone", "Retirés de la veille", e => goneC.has(e.id), "Retirés par l'équipe (erreur, hors charte, pas intéressant)"]
 ];
 let srcActive = "all";
 const srcMatch = e => srcActive === "all" || (srcActive === "none" ? !onSignal(e) : srcOf(e).some(s => s.src === srcActive));
@@ -337,7 +376,10 @@ function detail(e) {
   const rows = FIELDS.map(r => r.length === 1 ? `<div class="sect">${r[0]}</div>`
     : `<dt${changed.has(r[0]) ? ` class="chg"` : ""}>${r[1]}</dt><dd${changed.has(r[0]) ? ` class="chg"` : ""}>${input(e.id, r[0], r[2], f[r[0]], dis)}</dd>`).join("");
   const checks = (e.form._check || []).map(c => `<li>${esc(c)}</li>`).join("");
-  const bar = changed.size
+  const pe = pend("edits", e.id);
+  const bar = pe
+    ? `<div class="editbar pendbar">⏳ ${pe.data === null ? "Retour à la fiche d'origine en attente" : "Modifications en attente"} : elles seront enregistrées avec « Exécuter les actions ». <button type="button" class="linkbtn" data-cancel="edits/${esc(e.id)}">Annuler ${pe.data === null ? "ce retour" : "ces modifications"}</button></div>`
+    : changed.size
     ? `<div class="editbar">${changed.size} champ${changed.size > 1 ? "s" : ""} modifié${changed.size > 1 ? "s" : ""} (en couleur) : je les reprendrai à la publication. <button type="button" class="linkbtn" data-reset="${esc(e.id)}">Revenir à la fiche d'origine</button></div>`
     : db ? `<div class="editbar quiet">Les champs sont modifiables : chaque changement est enregistré pour toute l'équipe.</div>` : `<div class="editbar quiet">Modification indisponible ici (connexion à la base impossible).</div>`;
   const img = e.image ? `<div class="poster"><img src="${esc(thumbUrl(e.image))}" data-thumb="${esc(e.image)}" alt="Affiche de ${esc(e.title)}" loading="lazy"><small>Image envoyée : ${esc((e.form.image_path || "").split("/").pop())}</small></div>` : `<div class="poster"><small>Pas d'image</small></div>`;
@@ -366,15 +408,19 @@ function actions(e, sig, team, gone) {
   if (e.on_site) {
     if (team && sig) b.push(copyOnline);
   } else if (sig) {
-    b.push(relances[e.id] || invited.has(e.id)
-      ? `<button class="copy" type="button" data-id="${esc(e.id)}" data-kind="relance" title="Copie le message qui invite ${who} à publier son événement">Copier le message d'invitation</button>`
+    const copyInv = `<button class="copy${pend("relances", e.id) ? " is-pend" : ""}" type="button" data-id="${esc(e.id)}" data-kind="relance" title="Copie le message qui invite ${who} à publier son événement">Copier le message d'invitation</button>`;
+    b.push(pend("relances", e.id) ? `<span class="pslot">${copyInv}${pendX("relances/" + e.id)}</span>`
+      : relances[e.id] || invited.has(e.id) ? copyInv
       : `<button class="act invite" type="button" data-invite="${esc(e.id)}" title="Marque l'événement comme relancé, puis propose de copier le message">Inviter à publier</button>`);
-    if (db && e.form) {
+    const pq = pend("publish_queue", e.id), pd = pend("dismissed", e.id);
+    if (db && e.form && pq) b.push(pendBox(pq.data === null ? "Annulation en attente" : "Publication en attente", "publish_queue/" + e.id));
+    else if (db && e.form) {
       if (q && q.status === "publié" && !removed) b.push(copyOnline);
       else if (q && q.status === "demandé") b.push(`<button class="act wait" type="button" data-unpost="${esc(e.id)}" title="La publication est en cours : cliquer pour l'annuler">Annuler la publication</button>`);
       else b.push(`<button class="act post" type="button" data-post="${esc(e.id)}" title="Publier cette fiche sur planetraves.fr">Publier</button>`);
     }
-    if (db) b.push(gone
+    if (db && pd) b.push(pendBox(pd.data === null ? "Remise en attente" : "Retrait en attente", "dismissed/" + e.id));
+    else if (db) b.push(gone
       ? `<button class="act restore" type="button" data-restore="${esc(e.id)}" title="Remettre dans la veille">Remettre dans la veille</button>`
       : `<button class="act drop" type="button" data-dismiss="${esc(e.id)}" title="Erreur, hors charte ou pas intéressant : retirer pour toute l'équipe">Retirer de la veille</button>`);
   }
@@ -394,11 +440,38 @@ async function saveField(el) {
   const next = { ...(edits[id] || {}) };
   if (JSON.stringify(val) === JSON.stringify(e.form[k] ?? (val === null ? null : undefined)) || (val === "" && !e.form[k])) delete next[k]; else next[k] = val;
   const keys = Object.keys(next).filter(x => !x.startsWith("_"));
-  try {
-    if (keys.length) await db.collection("edits").doc(id).set({ ...next, _at: new Date().toISOString() });
-    else await db.collection("edits").doc(id).delete();
-  } catch { el.classList.add("err"); }
+  queueOp("edits", id, keys.length ? { ...next, _at: new Date().toISOString() } : null, "");
 }
+
+const STRIP = new Set(["at", "_at", "requested_at"]);
+const sameDoc = (a, b) => { const f = o => JSON.stringify(Object.keys(o || {}).filter(k => !STRIP.has(k)).sort().map(k => [k, o[k]])); return f(a) === f(b); };
+const evTitle = id => (DATA.events.find(x => x.id === id) || {}).title || id;
+const fieldLabel = k => ((FIELDS.find(f => f[0] === k) || [k, k])[1] || k).replace(" *", "");
+function applyEffective() {
+  const eff = c => { const m = { ...committed[c] }; Object.values(pending).forEach(p => { if (p.c !== c) return; if (p.data === null) delete m[p.id]; else m[p.id] = p.data; }); return m; };
+  goneC = new Set(Object.keys(committed.dismissed));
+  dismissed = new Set(Object.keys(eff("dismissed"))); relances = eff("relances"); queue = eff("publish_queue"); edits = eff("edits");
+}
+const savePending = () => { try { localStorage.setItem(PKEY, JSON.stringify(pending)); } catch {} };
+const pend = (c, id) => pending[c + "/" + id];
+const isNoop = (c, id, data) => { const cur = committed[c][id]; return data === null ? cur === undefined : (cur !== undefined && sameDoc(cur, data)); };
+function changed() { savePending(); applyEffective(); safeRender(); renderExec(); }
+function queueOp(c, id, data, label) {
+  const key = c + "/" + id;
+  if (isNoop(c, id, data)) delete pending[key]; else pending[key] = { c, id, data, label, at: new Date().toISOString() };
+  changed();
+}
+function cancelOp(key) { const [c, id] = key.split("/"); if (c === "relances") invited.delete(id); delete pending[key]; changed(); }
+// drop pending actions that the saved state already matches (done elsewhere, or executed)
+function prunePending() { for (const [k, p] of Object.entries(pending)) if (isNoop(p.c, p.id, p.data)) delete pending[k]; savePending(); }
+function opLabel(p) {
+  if (p.c !== "edits") return p.label;
+  if (p.data === null) return `Revenir à la fiche d'origine : ${evTitle(p.id)}`;
+  const f = Object.keys(p.data).filter(k => !k.startsWith("_")).map(fieldLabel);
+  return `Fiche modifiée : ${evTitle(p.id)}${f.length ? ` (${f.join(", ")})` : ""}`;
+}
+const pendX = key => `<button type="button" class="pend-x" data-cancel="${esc(key)}" title="Annuler cette action" aria-label="Annuler cette action">×</button>`;
+const pendBox = (text, key) => `<span class="pslot"><span class="act is-pend">⏳ ${esc(text)}</span>${pendX(key)}</span>`;
 
 function card(e) {
   const cat = CAT[e.category] || "--muted";
@@ -424,7 +497,8 @@ function card(e) {
     : `<div class="st no"><span class="dot">✕</span><span class="txt"><span class="lbl">Site · </span>${queueLabel(e)}${relNote}</span></div>`;
   const xBtn = actions(e, sig, team, gone);
   const meta = [`<span class="cat">${esc(e.category)}</span>`, esc(e.place) + (e.town ? ", " + esc(e.town) : ""), esc(e.price), e.end ? `jusqu'au ${fmtShort(e.end)}` : ""].filter(Boolean).join(" · ");
-  return `<div class="item${open.has(e.id) ? " open" : ""}${gone ? " gone" : ""}" style="--cat: var(${cat})">
+  const hasPend = Object.values(pending).some(p => p.id === e.id);
+  return `<div class="item${open.has(e.id) ? " open" : ""}${gone ? " gone" : ""}${hasPend ? " pend-row" : ""}" style="--cat: var(${cat})">
     <article class="ev row">
       <div class="time">${esc(e.time ? e.time.split(" ")[0] : "—")}</div>
       <button class="main" type="button" data-open="${esc(e.id)}" aria-expanded="${open.has(e.id)}">
@@ -450,6 +524,58 @@ function render() {
   const head = `<div class="head row"><span>Heure</span><span>Événement</span><span>Source</span><span>Site</span><span>Actions</span></div>`;
   el("list").innerHTML = groups.length ? head + groups.map(([label, evs]) => `<section class="day"><div class="day-label">${label}</div><div class="rows">${evs.map(card).join("")}</div></section>`).join("") : `<p class="empty">${active === "gone" ? "Aucun événement écarté." : "Aucun événement dans cette catégorie."}</p>`;
 }
+function renderExec() {
+  const ops = Object.entries(pending);
+  el("execbar").hidden = !ops.length || !db;
+  el("exec-n").textContent = ops.length;
+  if (el("exec-dlg").open) {
+    if (!ops.length) { el("exec-dlg").close(); return; }
+    el("exec-list").innerHTML = ops.map(([k, p]) => `<li><span>${esc(opLabel(p))}</span>${pendX(k)}</li>`).join("");
+  }
+}
+function openExec() {
+  const n = Object.keys(pending).length;
+  el("exec-note").className = "exec-note";
+  el("exec-note").textContent = `${n} action${n > 1 ? "s" : ""} en attente. « Exécuter » les enregistre toutes en une fois${GH ? " (un seul commit)" : ""} ; les publications partent ensuite sur planetraves.fr.`;
+  el("exec-go").disabled = false;
+  el("exec-dlg").showModal(); renderExec();
+}
+async function execute() {
+  const ops = Object.entries(pending).map(([key, p]) => ({ key, ...p }));
+  if (!ops.length) return;
+  el("exec-go").disabled = true;
+  el("exec-note").className = "exec-note"; el("exec-note").textContent = "Enregistrement…";
+  const done = [];
+  try {
+    if (window.__VEILLE_BATCH) {
+      await window.__VEILLE_BATCH(ops.map(({ c, id, data }) => ({ c, id, data })),
+        `Veille : ${ops.length} action${ops.length > 1 ? "s" : ""}\n\n` + ops.map(o => "- " + opLabel(o)).join("\n"));
+      done.push(...ops);
+    } else {
+      for (const o of ops) {
+        const ref = db.collection(o.c).doc(o.id);
+        if (o.data === null) await ref.delete(); else await ref.set(o.data);
+        done.push(o);
+      }
+    }
+  } catch (err) {
+    el("exec-note").className = "exec-note err";
+    el("exec-note").textContent = `Échec : ${err.message || err}. Les actions non enregistrées restent en attente, réessayez.`;
+  }
+  for (const o of done) {
+    delete pending[o.key];
+    if (o.data === null) delete committed[o.c][o.id]; else committed[o.c][o.id] = o.data;
+  }
+  el("exec-go").disabled = false;
+  changed();
+}
+el("exec-open").onclick = openExec;
+el("exec-go").onclick = execute;
+el("exec-close").onclick = () => el("exec-dlg").close();
+el("exec-clear").onclick = () => { pending = {}; invited.clear(); changed(); el("exec-dlg").close(); };
+window.addEventListener("beforeunload", ev => { if (Object.keys(pending).length) { ev.preventDefault(); ev.returnValue = ""; } });
+if (GH) document.body.classList.add("gh");
+applyEffective();
 render();
 // Don't redraw under someone's cursor: wait until they leave the field
 let pendingRender = false;
@@ -462,7 +588,7 @@ document.addEventListener("focusout", () => setTimeout(() => { if (pendingRender
 document.addEventListener("change", ev => { const t = ev.target; if (t.dataset && t.dataset.ev) saveField(t); });
 document.addEventListener("input", ev => { const t = ev.target; if (t.dataset && t.dataset.k === "title") { const c = t.nextElementSibling; if (c) { c.textContent = t.value.length + "/60"; c.classList.toggle("over", t.value.length > 60); } } });
 
-el("footer").innerHTML = `<span>Dernière veille des sources : ${d(DATA.last_signal_check.slice(0, 10)).toLocaleDateString("fr-FR")} à ${DATA.last_signal_check.slice(11, 16)}. Historique Signal disponible depuis le ${fmtShort(DATA.signal_history_from)}.</span><span>« Nouveau » : repéré dans une source depuis la veille précédente (${fmtShort(newSince)}) et pas encore en ligne. « Par nous » : créé sur le site par ${(DATA.team || []).join(", ")}. « Retirer de la veille » retire un événement pour toute l'équipe ; il reste visible dans « Retirés de la veille » (bouton « Remettre dans la veille »). ${GH ? "« Publier » publie la fiche (avec vos modifications) sur planetraves.fr en quelques minutes, au nom du compte indiqué dans la fiche : celui du lieu ou de l'organisateur s'il existe déjà sur le site, sinon Planet Raves." : "« Publier » envoie une demande de publication : Claude publie la fiche (avec vos modifications) quand Raphaël le lui demande."}</span>`;
+el("footer").innerHTML = `<span>Dernière veille des sources : ${d(DATA.last_signal_check.slice(0, 10)).toLocaleDateString("fr-FR")} à ${DATA.last_signal_check.slice(11, 16)}. Historique Signal disponible depuis le ${fmtShort(DATA.signal_history_from)}.</span><span>« Nouveau » : repéré dans une source depuis la veille précédente (${fmtShort(newSince)}) et pas encore en ligne. « Par nous » : créé sur le site par ${(DATA.team || []).join(", ")}. « Retirer de la veille » retire un événement pour toute l'équipe ; il reste visible dans « Retirés de la veille » (bouton « Remettre dans la veille »). Chaque clic et chaque fiche modifiée sont d'abord mis en attente (⏳, barre orange) : le bouton « Exécuter les actions » en haut à droite les enregistre tous en une fois, après un récapitulatif. ${GH ? "« Publier » publie la fiche (avec vos modifications) sur planetraves.fr en quelques minutes, au nom du compte indiqué dans la fiche : celui du lieu ou de l'organisateur s'il existe déjà sur le site, sinon Planet Raves." : "« Publier » envoie une demande de publication : Claude publie la fiche (avec vos modifications) quand Raphaël le lui demande."}</span>`;
 
 // Shared "écartés" list, kept in the artifact's database so everyone (and Claude) sees it
 (async () => {
@@ -470,10 +596,10 @@ el("footer").innerHTML = `<span>Dernière veille des sources : ${d(DATA.last_sig
     const h = window.__VEILLE_DB || await claude.use("db");
     if (!h) return;
     db = h;
-    db.collection("dismissed").onSnapshot(s => { dismissed = new Set(s.docs.filter(x => x.exists).map(x => x.id)); safeRender(); }, () => {});
-    db.collection("relances").onSnapshot(s => { relances = Object.fromEntries(s.docs.filter(x => x.exists).map(x => [x.id, x.data()])); safeRender(); }, () => {});
-    db.collection("publish_queue").onSnapshot(s => { queue = Object.fromEntries(s.docs.filter(x => x.exists).map(x => [x.id, x.data()])); safeRender(); }, () => {});
-    db.collection("edits").onSnapshot(s => { edits = Object.fromEntries(s.docs.filter(x => x.exists).map(x => [x.id, x.data()])); safeRender(); }, () => {});
+    for (const c of Object.keys(committed)) db.collection(c).onSnapshot(s => {
+      committed[c] = Object.fromEntries(s.docs.filter(x => x.exists).map(x => [x.id, x.data()]));
+      prunePending(); applyEffective(); safeRender(); renderExec();
+    }, () => {});
     render();
   } catch {}
 })();
@@ -490,25 +616,27 @@ document.addEventListener("click", async ev => {
   if (p) { popOpen = popOpen === p.dataset.pop ? null : p.dataset.pop; render(); return; }
   if (popOpen && !t.closest(".pop")) { popOpen = null; render(); }
   const x = t.closest("button[data-dismiss]");
-  if (x && db) { x.disabled = true; try { await db.collection("dismissed").doc(x.dataset.dismiss).set({ at: new Date().toISOString() }); } catch { x.disabled = false; } return; }
+  if (x && db) { const id = x.dataset.dismiss; queueOp("dismissed", id, { at: new Date().toISOString() }, `Retirer de la veille : ${evTitle(id)}`); return; }
+  const cx = t.closest("button[data-cancel]");
+  if (cx) { cancelOp(cx.dataset.cancel); return; }
   const inv = t.closest("button[data-invite]");
   if (inv) {
-    const id = inv.dataset.invite; invited.add(id); inv.disabled = true;
-    if (db && !relances[id]) { try { await db.collection("relances").doc(id).set({ at: new Date().toISOString() }); } catch {} }
-    render(); return;
+    const id = inv.dataset.invite; invited.add(id);
+    if (db && !relances[id]) queueOp("relances", id, { at: new Date().toISOString() }, `Relance : ${evTitle(id)}`); else render();
+    return;
   }
   const po = t.closest("button[data-post]");
   if (po && db) {
-    po.disabled = true;
-    try { await db.collection("publish_queue").doc(po.dataset.post).set({ status: "demandé", requested_at: new Date().toISOString() }); } catch { po.disabled = false; }
+    const id = po.dataset.post;
+    queueOp("publish_queue", id, { status: "demandé", requested_at: new Date().toISOString() }, `Publier : ${evTitle(id)}`);
     return;
   }
   const up = t.closest("button[data-unpost]");
-  if (up && db) { up.disabled = true; try { await db.collection("publish_queue").doc(up.dataset.unpost).delete(); } catch { up.disabled = false; } return; }
+  if (up && db) { const id = up.dataset.unpost; queueOp("publish_queue", id, null, `Annuler la publication : ${evTitle(id)}`); return; }
   const rs = t.closest("button[data-reset]");
-  if (rs && db) { rs.disabled = true; try { await db.collection("edits").doc(rs.dataset.reset).delete(); } catch { rs.disabled = false; } return; }
+  if (rs && db) { queueOp("edits", rs.dataset.reset, null, ""); return; }
   const r = t.closest("button[data-restore]");
-  if (r && db) { r.disabled = true; try { await db.collection("dismissed").doc(r.dataset.restore).delete(); } catch { r.disabled = false; } return; }
+  if (r && db) { const id = r.dataset.restore; queueOp("dismissed", id, null, `Remettre dans la veille : ${evTitle(id)}`); return; }
   const b = t.closest("button.copy");
   if (!b) return;
   const e = DATA.events.find(x => x.id === b.dataset.id);
@@ -517,7 +645,7 @@ document.addEventListener("click", async ev => {
   const txt = message(e, kind);
   try { await navigator.clipboard.writeText(txt); b.textContent = "Message copié ✓"; }
   catch { const ta = document.createElement("textarea"); ta.value = txt; ta.rows = 7; ta.style.cssText = "width:100%;margin-top:6px"; b.closest(".item").querySelector(".detail").before(ta); ta.select(); b.textContent = "⌘C pour copier"; }
-  if (kind === "relance" && db && !relances[e.id]) { try { await db.collection("relances").doc(e.id).set({ at: new Date().toISOString() }); } catch {} }
+  if (kind === "relance" && db && !relances[e.id]) queueOp("relances", e.id, { at: new Date().toISOString() }, `Relance : ${evTitle(e.id)}`);
   setTimeout(() => { b.textContent = label; }, 2500);
 });
 document.addEventListener("keydown", ev => { if (ev.key === "Escape" && popOpen) { popOpen = null; render(); } });
@@ -602,6 +730,30 @@ document.addEventListener("keydown", ev => { if (ev.key === "Escape" && popOpen)
     }
     throw new Error("conflit d'écriture");
   }
+  // « Exécuter les actions »: every pending action in ONE commit. Reads the files as they are now, applies the
+  // actions on top (so the others' changes are kept), and retries if someone wrote in between.
+  async function batch(ops, message) {
+    const names = [...new Set(ops.map(o => o.c))];
+    for (let attempt = 0; attempt < 4; attempt++) {
+      const files = {}, after = {};
+      for (const n of names) {
+        const { json, sha } = await readState(STATE[n]);
+        ops.filter(o => o.c === n).forEach(o => { if (o.data === null) delete json[o.id]; else json[o.id] = o.data; });
+        files[STATE[n]] = { text: JSON.stringify(json, null, 1) + "\n", sha };
+        after[n] = json;
+      }
+      try {
+        await api({ action: "batch", files, message });
+        names.forEach(n => { cache[n] = after[n]; shas[n] = undefined; });
+        await Promise.all(names.map(n => refresh(n).catch(() => {})));
+        return;
+      } catch (e) {
+        if (e.status !== 409) throw e;
+        await new Promise(res => setTimeout(res, 400 + Math.random() * 800));
+      }
+    }
+    throw new Error("conflit d'écriture, réessayez");
+  }
   const LABEL = { edits: "fiche modifiée", dismissed: "retiré de la veille", relances: "relance", publish_queue: "demande de publication" };
   const db = { collection: name => ({
     doc: id => ({
@@ -644,6 +796,7 @@ document.addEventListener("keydown", ev => { if (ev.key === "Escape" && popOpen)
     window.__VEILLE_DATA = { ...data, sources_config: sources,
       accounts: accounts.filter(a => !String(a.name).includes("@")).map(a => ({ name: a.name, role: a.role })) };
     window.__VEILLE_DB = db;
+    window.__VEILLE_BATCH = batch;
     window.__VEILLE_THUMB = n => blobs[n] || PIX;
     $("pr-who").textContent = `Connecté·e : ${me.name}`;
     $("pr-login").hidden = true; $("pr-user").hidden = false; wrap.hidden = false;
