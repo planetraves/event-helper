@@ -44,7 +44,7 @@
 }
 * { box-sizing: border-box; }
 body { background: var(--bg); color: var(--fg); font-family: var(--body); font-size: 17px; line-height: 1.45; }
-.wrap { max-width: 1280px; margin: 0 auto; padding-block: 28px 56px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); display: grid; gap: 28px; }
+.wrap { max-width: 1280px; margin: 0 auto; padding-block: 16px 56px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); display: grid; gap: 28px; }
 header { display: grid; gap: 12px; }
 .kicker { font-size: 13px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
 h1 { font-weight: 700; font-size: clamp(30px, 6vw, 40px); line-height: 1.05; margin: 0; text-wrap: balance; display: flex; align-items: center; gap: 14px; }
@@ -128,9 +128,9 @@ button.copy:hover { background: var(--accent); color: var(--surface); }
 .pend-x:hover { color: var(--no) !important; border-color: var(--no) !important; }
 .item.pend-row { box-shadow: inset 4px 0 0 var(--warn); }
 .editbar.pendbar { color: var(--warn); font-weight: 600; }
-#execbar { position: fixed; top: 10px; right: 14px; z-index: 40; }
-body.gh #execbar { top: 40px; }
-#execbar button { font: inherit; font-size: 16px; font-weight: 700; color: #fff; background: var(--warn); border: 0; border-radius: 999px; padding: 9px 20px; cursor: pointer; box-shadow: 0 6px 20px rgba(20, 18, 50, .25); }
+#execbar { position: sticky; top: max(10px, env(safe-area-inset-top, 10px)); z-index: 40; display: flex; justify-content: flex-end; max-width: 1280px; margin: 0 auto; padding: 6px max(16px, env(safe-area-inset-right, 0px)) 0 max(16px, env(safe-area-inset-left, 0px)); pointer-events: none; }
+#execbar[hidden] { display: none; }
+#execbar button { pointer-events: auto; font: inherit; font-size: 16px; font-weight: 700; color: #fff; background: var(--warn); border: 0; border-radius: 999px; padding: 9px 20px; cursor: pointer; box-shadow: 0 6px 20px rgba(20, 18, 50, .25); }
 #execbar button:hover { filter: brightness(1.08); }
 #exec-dlg { border: 1px solid var(--line); border-radius: 14px; padding: 20px 22px; max-width: min(620px, 92vw); background: var(--surface); color: var(--fg); font-family: var(--body); }
 #exec-dlg::backdrop { background: rgba(20, 18, 50, .35); }
@@ -176,6 +176,32 @@ body.gh #execbar { top: 40px; }
 .count { color: var(--muted); font-size: 13px; }
 .acct-note { color: var(--muted); font-size: 13px; padding: 2px 6px 0; }
 .count.over { color: var(--no); font-weight: 700; }
+.struct-editor { display: grid; gap: 8px; }
+.struct-list { display: grid; gap: 8px; }
+.place-row { display: grid; gap: 6px; padding: 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface-2); }
+.place-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.place-tag { font-size: 12px; font-weight: 700; color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, var(--surface)); border-radius: 5px; padding: 1px 7px; }
+.place-grid { display: grid; grid-template-columns: 110px minmax(0, 1fr); gap: 6px; }
+.place-grid .span2 { grid-column: 1 / -1; }
+.prog-row { display: grid; grid-template-columns: minmax(125px, auto) minmax(90px, auto) minmax(0, 1fr) auto; gap: 6px; align-items: center; }
+.struct-editor input, .struct-editor select { border: 1px solid var(--line); background: var(--surface); }
+.struct-rm { flex: none; width: 26px; height: 26px; padding: 0; border-radius: 50%; border: 1px solid var(--line); background: var(--surface); color: var(--muted); font: inherit; font-size: 16px; line-height: 1; cursor: pointer; display: grid; place-items: center; }
+.struct-rm:hover:not(:disabled) { color: var(--no); border-color: var(--no); }
+.struct-add { justify-self: start; font: inherit; font-size: 13px; font-weight: 600; color: var(--accent); background: transparent; border: 1.5px dashed var(--accent); border-radius: 999px; padding: 3px 12px; cursor: pointer; }
+.struct-add:hover:not(:disabled) { background: color-mix(in srgb, var(--accent) 10%, var(--surface)); }
+.struct-add:disabled, .struct-rm:disabled { opacity: .45; cursor: default; }
+.struct-hint { color: var(--muted); font-size: 13px; }
+.prog-collapse > summary { cursor: pointer; font-size: 14px; font-weight: 600; color: var(--accent); padding: 3px 2px; list-style: none; display: inline-flex; align-items: center; gap: 6px; }
+.prog-collapse > summary::-webkit-details-marker { display: none; }
+.prog-collapse > summary::before { content: "▶"; font-size: 11px; transition: transform .15s; }
+.prog-collapse[open] > summary::before { transform: rotate(90deg); }
+.prog-collapse[open] > summary { margin-bottom: 8px; }
+.sources-box { justify-self: start; }
+.sources-box > summary { cursor: pointer; font-size: 13px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); list-style: none; display: inline-flex; align-items: center; gap: 6px; }
+.sources-box > summary::-webkit-details-marker { display: none; }
+.sources-box > summary::before { content: "▶"; font-size: 10px; transition: transform .15s; }
+.sources-box[open] > summary::before { transform: rotate(90deg); }
+.sources-box .kicker { margin-top: 6px; padding: 8px 12px; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; text-transform: none; letter-spacing: normal; font-size: 14px; font-weight: 500; }
 .poster img { width: 100%; border-radius: 8px; border: 1px solid var(--line); display: block; }
 .poster small { color: var(--muted); font-size: 13px; }
 .plain { color: var(--muted); font-size: 15px; }
@@ -192,19 +218,30 @@ footer { color: var(--muted); font-size: 14px; border-top: 1px solid var(--line)
   .new { grid-column: 3; justify-self: start; }
   .st { flex-wrap: wrap; }
   .st .txt { flex: 1 1 0; }
-  .acts { flex: 1 0 100%; flex-direction: row; flex-wrap: wrap; justify-content: flex-end; }
-  .row > .acts { grid-column: 2 / -1; flex-direction: row; flex-wrap: wrap; justify-content: flex-end; padding-left: 14px; }
+  .acts { flex: 1 0 100%; flex-direction: column; align-items: stretch; gap: 6px; }
+  .row > .acts { grid-column: 1 / -1; flex-direction: column; align-items: stretch; gap: 6px; width: min(280px, 100%); margin: 6px auto 0; padding-left: 0; }
+  .row > .acts button { padding: 6px 14px; white-space: normal; }
   .st .lbl { display: inline; font-weight: 700; color: var(--fg); }
   .time { align-self: start; padding-top: 2px; }
   .ev { padding: 9px 12px; }
   .detail { padding: 4px 12px 14px; }
   .form { grid-template-columns: 1fr; }
   .fields { grid-template-columns: 120px minmax(0, 1fr); }
+  .prog-row { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; padding: 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface-2); }
+  .prog-row select { grid-column: 1 / 3; }
+  .prog-row .struct-rm { grid-column: 3; grid-row: 1; }
+  .place-grid { grid-template-columns: 1fr; }
   .pop { left: 0; right: auto; }
+}
+@media (max-width: 600px) {
+  .fields { grid-template-columns: 1fr; }
+  .fields dt { border-bottom: 0; padding-bottom: 2px; }
+  .fields dd { border-top: 0; padding-top: 2px; }
 }
 @media (prefers-reduced-motion: reduce) { .chev { transition: none; } }
 </style>
 
+<div id="pr-user" hidden><span id="pr-who"></span><button type="button" id="pr-out">Se déconnecter</button></div>
 <div id="execbar" hidden><button type="button" id="exec-open">Exécuter les actions (<b id="exec-n">0</b>)</button></div>
 <dialog id="exec-dlg" aria-labelledby="exec-title">
   <h2 id="exec-title">Actions à exécuter</h2>
@@ -214,9 +251,12 @@ footer { color: var(--muted); font-size: 14px; border-top: 1px solid var(--line)
 </dialog>
 <div class="wrap">
   <header>
-    <div class="kicker" id="kicker"></div>
     <h1><img class="logo" src="images/ico-raves-gris.png" alt="">Veille Planet Raves</h1>
     <p class="lede" id="lede"></p>
+    <details class="sources-box">
+      <summary>Sources</summary>
+      <div class="kicker" id="kicker"></div>
+    </details>
     <div class="ftitle" id="ftitle">État de la publication</div>
     <div class="filters" id="filters" role="group" aria-labelledby="ftitle"></div>
   </header>
@@ -276,11 +316,11 @@ let active = "all";
 try { active = localStorage.getItem("pr-filter") || "all"; } catch {}
 if (!FILTERS.some(f => f[0] === active)) active = "all";
 
-el("kicker").textContent = (DATA.sources_config || []).map(s => s.label).join(" · ") + " × planetraves.fr";
-el("lede").textContent = `Point du ${fmtDay(today)}. Tous les événements à venir, avec pour chacun où on l'a repéré (${(DATA.sources_config || []).map(s => s.label).join(", ")}) et s'il est publié sur le site. Clique sur un événement pour voir la fiche prête à publier.`;
+el("kicker").textContent = (DATA.sources_config || []).map(s => s.label).join(" · ");
+el("lede").textContent = `Point du ${fmtDay(today)}. Tous les événements à venir, avec pour chacun où on l'a repéré et s'il est publié sur le site. Clique sur un événement pour voir la fiche prête à publier.`;
 
 // Messages to the person who shared the event (Signal) or to the organiser (web source)
-const SIGN = "Raphaël";
+const SIGN = "Planet Raves";
 const firstName = e => { const s = firstSrc(e); if (s.src !== "signal") return s.by || (SRC[s.src] && SRC[s.src].contact) || ""; return s.by && s.by.length > 2 ? s.by.split(" ")[0] : ""; };
 const seenWhere = e => { const s = firstSrc(e); return s.src === "signal" ? "sur le groupe Signal" : (SRC[s.src] && SRC[s.src].where) || `sur le ${(SRC[s.src] && SRC[s.src].long_label) || "web"}`; };
 const evTitle = e => (e.form && (edits[e.id] || {}).title) || (e.form && e.form.title) || e.title;
@@ -334,7 +374,107 @@ const FIELDS = [
 let edits = {};
 const formOf = e => ({ ...e.form, ...(edits[e.id] || {}) });
 
-function input(id, k, type, val, dis) {
+function parsePlaces(v) {
+  if (Array.isArray(v)) return v.map(l => ({ name: l.name || "", address: l.address || "", code: l.code || "", town: l.town || "" }));
+  if (!v || !String(v).trim()) return [];
+  return String(v).split("\n").map(line => line.trim()).filter(Boolean).map(line => {
+    const p = line.split(/\s*;\s*/);
+    return { name: p[0] || "", address: p[1] || "", code: p[2] || "", town: p[3] || "" };
+  });
+}
+function serializePlaces(rows) {
+  return rows
+    .filter(l => (l.name || l.address || l.code || l.town).trim())
+    .map(l => [l.name, l.address, l.code, l.town].map(s => (s || "").trim()).join(" ; "))
+    .join("\n");
+}
+function parseProg(v, refDate) {
+  if (!v || !String(v).trim()) return [];
+  const baseY = Number(String(refDate || today).slice(0, 4)) || new Date().getFullYear();
+  const baseM = Number(String(refDate || today).slice(5, 7)) || 1;
+  return String(v).split("\n").map(line => line.trim()).filter(Boolean).map(line => {
+    let s = line, place = "", date = "", time = "";
+    const pm = s.match(/@(\d+)/);
+    if (pm) { place = pm[1] === "1" ? "" : pm[1]; s = s.replace(pm[0], "").trim(); }
+    const iso = s.match(/(\d{4})-(\d{2})-(\d{2})/);
+    if (iso) {
+      date = `${iso[1]}-${iso[2]}-${iso[3]}`;
+      s = s.replace(iso[0], "").trim();
+    } else {
+      const fr = s.match(/(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?/);
+      if (fr) {
+        const da = fr[1].padStart(2, "0"), mo = fr[2].padStart(2, "0"), mn = Number(mo);
+        const y = fr[3] ? (fr[3].length === 2 ? 2000 + Number(fr[3]) : Number(fr[3])) : (mn < baseM - 6 ? baseY + 1 : mn > baseM + 6 ? baseY - 1 : baseY);
+        date = `${y}-${mo}-${da}`;
+        s = s.replace(fr[0], "").trim();
+      }
+    }
+    const tm = s.match(/(\d{1,2})\s*[hH:]\s*(\d{2})?/);
+    if (tm) time = `${tm[1].padStart(2, "0")}:${(tm[2] || "00").padStart(2, "0")}`;
+    return { date, time, place };
+  });
+}
+function serializeProg(rows) {
+  return rows.filter(r => r.date).map(r => {
+    const [, mo, da] = r.date.split("-");
+    let s = `${da}/${mo}`;
+    if (r.time) {
+      const [hh, mm] = r.time.split(":");
+      s += " " + (mm === "00" ? `${Number(hh)}h` : `${Number(hh)}h${mm}`);
+    }
+    if (r.place && r.place !== "1") s += ` @${r.place}`;
+    return s;
+  }).join("\n");
+}
+function dateRangeRows(startStr, endStr, timeStr) {
+  if (!startStr || !endStr || endStr < startStr) return [];
+  let normTime = "";
+  if (timeStr) {
+    const tm = String(timeStr).match(/(\d{1,2})\s*[hH:]\s*(\d{2})?/);
+    if (tm) normTime = `${tm[1].padStart(2, "0")}:${(tm[2] || "00").padStart(2, "0")}`;
+  }
+  const rows = [];
+  const cur = new Date(startStr + "T12:00:00Z");
+  const end = new Date(endStr + "T12:00:00Z");
+  if (isNaN(cur) || isNaN(end)) return [];
+  while (cur <= end && rows.length < 14) {
+    rows.push({ date: cur.toISOString().slice(0, 10), time: normTime, place: "" });
+    cur.setUTCDate(cur.getUTCDate() + 1);
+  }
+  return rows;
+}
+function placeRowHtml(l, idx, dis) {
+  return `<div class="place-row">
+    <div class="place-head"><span class="place-tag">@${idx + 2}</span><button type="button" class="struct-rm" title="Supprimer ce lieu" aria-label="Supprimer ce lieu"${dis}>×</button></div>
+    <div class="place-grid">
+      <input class="span2" type="text" data-sub="name" value="${esc(l.name)}" placeholder="Nom du lieu"${dis}>
+      <input class="span2" type="text" data-sub="address" value="${esc(l.address)}" placeholder="Numéro et rue"${dis}>
+      <input type="text" data-sub="code" value="${esc(l.code)}" placeholder="Code postal"${dis}>
+      <input type="text" data-sub="town" value="${esc(l.town)}" placeholder="Ville"${dis}>
+    </div>
+  </div>`;
+}
+function placeOptionsHtml(places, mainName, selectedVal) {
+  const opts = [`<option value=""${!selectedVal || selectedVal === "1" ? " selected" : ""}>Lieu principal${mainName ? ` (${esc(mainName)})` : ""}</option>`];
+  places.forEach((l, i) => {
+    const num = String(i + 2);
+    opts.push(`<option value="${num}"${selectedVal === num ? " selected" : ""}>@${num}${l.name ? ` — ${esc(l.name)}` : ""}</option>`);
+  });
+  if (selectedVal && selectedVal !== "1" && Number(selectedVal) > places.length + 1) {
+    opts.push(`<option value="${esc(selectedVal)}" selected>@${esc(selectedVal)}</option>`);
+  }
+  return opts.join("");
+}
+function progRowHtml(r, places, mainName, dis) {
+  return `<div class="prog-row">
+    <input type="date" data-sub="date" value="${esc(r.date)}" aria-label="Date"${dis}>
+    <input type="time" data-sub="time" value="${esc(r.time)}" aria-label="Heure"${dis}>
+    <select data-sub="place" aria-label="Lieu"${dis}>${placeOptionsHtml(places, mainName, r.place)}</select>
+    <button type="button" class="struct-rm" title="Supprimer cette date" aria-label="Supprimer cette date"${dis}>×</button>
+  </div>`;
+}
+
+function input(id, k, type, val, dis, f) {
   const n = `data-ev="${esc(id)}" data-k="${k}"${dis}`;
   const v = val ?? "";
   switch (type) {
@@ -343,9 +483,29 @@ function input(id, k, type, val, dis) {
     case "time": return `<input type="time" ${n} value="${esc(v)}">`;
     case "num": return `<input type="number" min="0" step="1" ${n} value="${esc(v)}">`;
     case "area": return `<textarea rows="${Math.min(14, Math.max(4, String(v).split("\n").length + Math.ceil(String(v).length / 90)))}" ${n}>${esc(v)}</textarea>`;
-    case "prog": return `<textarea rows="${Math.max(3, String(v).split("\n").length + 1)}" ${n} placeholder="Horaires différents selon les jours, jours sautés ou plusieurs lieux : une ligne par jour, ex.&#10;18/12 18h&#10;19/12 9h30&#10;20/12 10h @2   (@2 = 2e lieu)&#10;Remplace date, date de fin et heure. 14 jours max, un horaire par lieu et par jour.">${esc(v)}</textarea>`;
-    case "places": { const t = Array.isArray(v) ? v.map(l => [l.name, l.address, l.code, l.town].join(" ; ")).join("\n") : v;
-      return `<textarea rows="${Math.max(2, String(t).split("\n").length + 1)}" ${n} placeholder="Une ligne par lieu : Nom ; numéro et rue ; code postal ; ville&#10;(lieu n°2, n°3… à utiliser dans le programme avec @2, @3…)">${esc(t)}</textarea>`; }
+    case "prog": {
+      const ev = DATA.events.find(x => x.id === id) || {};
+      const places = parsePlaces((f || {}).other_places);
+      const mainName = (f || {}).location_name || "";
+      const savedRows = parseProg(v, (f || {}).event_date || ev.date || today);
+      const initRows = !savedRows.length && (f || {}).end_date ? dateRangeRows((f || {}).event_date || ev.date, (f || {}).end_date, (f || {}).event_start_time) : [];
+      const rows = savedRows.length ? savedRows : initRows;
+      const editor = `<div class="struct-editor" data-ev="${esc(id)}" data-k="programme">
+        <div class="struct-list">${rows.map(r => progRowHtml(r, places, mainName, dis)).join("")}</div>
+        <button type="button" class="struct-add" data-add="programme"${dis || (rows.length >= 14 ? " disabled" : "")}>+ Ajouter une date</button>
+        <div class="struct-hint">Remplace date, date de fin et heure (14 jours max).</div>
+      </div>`;
+      return initRows.length
+        ? `<details class="prog-collapse"><summary>Afficher le programme (${initRows.length} date${initRows.length > 1 ? "s" : ""} pré-remplie${initRows.length > 1 ? "s" : ""})</summary>${editor}</details>`
+        : editor;
+    }
+    case "places": {
+      const rows = parsePlaces(v);
+      return `<div class="struct-editor" data-ev="${esc(id)}" data-k="other_places">
+        <div class="struct-list">${rows.map((l, i) => placeRowHtml(l, i, dis)).join("")}</div>
+        <button type="button" class="struct-add" data-add="other_places"${dis}>+ Ajouter un lieu</button>
+      </div>`;
+    }
     case "account": {
       // existing account on planetraves.fr (match_accounts.py), else « Planet Raves »; names only, never emails
       const ev = DATA.events.find(x => x.id === id) || {};
@@ -376,7 +536,7 @@ function detail(e) {
   const changed = new Set(Object.keys(edits[e.id] || {}).filter(k => !k.startsWith("_")));
   const dis = db ? "" : " disabled";
   const rows = FIELDS.map(r => r.length === 1 ? `<div class="sect">${r[0]}</div>`
-    : `<dt${changed.has(r[0]) ? ` class="chg"` : ""}>${r[1]}</dt><dd${changed.has(r[0]) ? ` class="chg"` : ""}>${input(e.id, r[0], r[2], f[r[0]], dis)}</dd>`).join("");
+    : `<dt${changed.has(r[0]) ? ` class="chg"` : ""}>${r[1]}</dt><dd${changed.has(r[0]) ? ` class="chg"` : ""}>${input(e.id, r[0], r[2], f[r[0]], dis, f)}</dd>`).join("");
   const checks = (e.form._check || []).map(c => `<li>${esc(c)}</li>`).join("");
   const pe = pend("edits", e.id);
   const bar = pe
@@ -441,10 +601,58 @@ async function saveField(el) {
   else if (el.type === "number") val = el.value === "" ? null : Number(el.value);
   else if (k === "tags") val = el.value.split(",").map(s => s.trim().toLowerCase()).filter(Boolean).slice(0, 4);
   else val = el.value;
+  commitEdit(id, k, val);
+  if (k === "location_name") syncProgPlaces(id);
+}
+function commitEdit(id, k, val) {
+  const e = DATA.events.find(x => x.id === id);
+  if (!e || !db) return;
+  const orig = k === "other_places" ? serializePlaces(parsePlaces(e.form[k])) : (e.form[k] ?? (val === null ? null : undefined));
   const next = { ...(edits[id] || {}) };
-  if (JSON.stringify(val) === JSON.stringify(e.form[k] ?? (val === null ? null : undefined)) || (val === "" && !e.form[k])) delete next[k]; else next[k] = val;
+  if (JSON.stringify(val) === JSON.stringify(orig) || (val === "" && !orig)) delete next[k]; else next[k] = val;
   const keys = Object.keys(next).filter(x => !x.startsWith("_"));
   queueOp("edits", id, keys.length ? { ...next, _at: new Date().toISOString() } : null, "");
+}
+function readPlacesEditor(se) {
+  return [...se.querySelectorAll(".place-row")].map(row => ({
+    name: row.querySelector('[data-sub="name"]').value,
+    address: row.querySelector('[data-sub="address"]').value,
+    code: row.querySelector('[data-sub="code"]').value,
+    town: row.querySelector('[data-sub="town"]').value
+  }));
+}
+function syncProgPlaces(id) {
+  const pe = document.querySelector(`.struct-editor[data-ev="${CSS.escape(id)}"][data-k="programme"]`);
+  if (!pe) return;
+  const plEd = document.querySelector(`.struct-editor[data-ev="${CSS.escape(id)}"][data-k="other_places"]`);
+  const e = DATA.events.find(x => x.id === id);
+  const f = e ? formOf(e) : {};
+  const places = plEd ? readPlacesEditor(plEd) : parsePlaces(f.other_places);
+  const locInput = document.querySelector(`input[data-ev="${CSS.escape(id)}"][data-k="location_name"]`);
+  const mainName = locInput ? locInput.value : (f.location_name || "");
+  pe.querySelectorAll('select[data-sub="place"]').forEach(sel => {
+    const cur = sel.value;
+    sel.innerHTML = placeOptionsHtml(places, mainName, cur);
+    sel.value = cur;
+  });
+}
+function saveStructured(se) {
+  const id = se.dataset.ev, k = se.dataset.k;
+  if (k === "other_places") {
+    const rows = readPlacesEditor(se);
+    se.querySelectorAll(".place-tag").forEach((tag, i) => { tag.textContent = `@${i + 2}`; });
+    commitEdit(id, k, serializePlaces(rows));
+    syncProgPlaces(id);
+  } else if (k === "programme") {
+    const rows = [...se.querySelectorAll(".prog-row")].map(row => ({
+      date: row.querySelector('[data-sub="date"]').value,
+      time: row.querySelector('[data-sub="time"]').value,
+      place: row.querySelector('[data-sub="place"]').value
+    }));
+    const addBtn = se.querySelector(".struct-add");
+    if (addBtn && db) addBtn.disabled = rows.length >= 14;
+    commitEdit(id, k, serializeProg(rows));
+  }
 }
 
 const STRIP = new Set(["at", "_at", "requested_at"]);
@@ -585,11 +793,16 @@ render();
 let pendingRender = false;
 function safeRender() {
   const a = document.activeElement;
-  if (a && a.closest && a.closest(".detail") && /INPUT|TEXTAREA|SELECT/.test(a.tagName)) { pendingRender = true; return; }
+  if (a && a.closest && a.closest(".detail") && (/INPUT|TEXTAREA|SELECT/.test(a.tagName) || a.closest(".struct-editor"))) { pendingRender = true; return; }
   render();
 }
 document.addEventListener("focusout", () => setTimeout(() => { if (pendingRender) { pendingRender = false; safeRender(); } }, 0));
-document.addEventListener("change", ev => { const t = ev.target; if (t.dataset && t.dataset.ev) saveField(t); });
+document.addEventListener("change", ev => {
+  const t = ev.target;
+  const se = t.closest && t.closest(".struct-editor");
+  if (se) { saveStructured(se); return; }
+  if (t.dataset && t.dataset.ev) saveField(t);
+});
 document.addEventListener("input", ev => { const t = ev.target; if (t.dataset && t.dataset.k === "title") { const c = t.nextElementSibling; if (c) { c.textContent = t.value.length + "/60"; c.classList.toggle("over", t.value.length > 60); } } });
 
 el("footer").innerHTML = `<span>Dernière veille des sources : ${d(DATA.last_signal_check.slice(0, 10)).toLocaleDateString("fr-FR")} à ${DATA.last_signal_check.slice(11, 16)}. Historique Signal disponible depuis le ${fmtShort(DATA.signal_history_from)}.</span><span>« Nouveau » : repéré dans une source depuis la veille précédente (${fmtShort(newSince)}) et pas encore en ligne. « Par nous » : créé sur le site par ${(DATA.team || []).join(", ")}. « Retirer de la veille » retire un événement pour toute l'équipe ; il reste visible dans « Retirés de la veille » (bouton « Remettre dans la veille »). Chaque clic et chaque fiche modifiée sont d'abord mis en attente (⏳, barre orange) : le bouton « Exécuter les actions » en haut à droite les enregistre tous en une fois, après un récapitulatif. ${GH ? "« Publier » publie la fiche (avec vos modifications) sur planetraves.fr en quelques minutes, au nom du compte indiqué dans la fiche : celui du lieu ou de l'organisateur s'il existe déjà sur le site, sinon Planet Raves." : "« Publier » envoie une demande de publication : Claude publie la fiche (avec vos modifications) quand Raphaël le lui demande."}</span>`;
@@ -610,6 +823,41 @@ el("footer").innerHTML = `<span>Dernière veille des sources : ${d(DATA.last_sig
 
 document.addEventListener("click", async ev => {
   const t = ev.target;
+  const add = t.closest("button.struct-add");
+  if (add && db) {
+    const se = add.closest(".struct-editor");
+    const list = se.querySelector(".struct-list");
+    const id = se.dataset.ev, k = se.dataset.k;
+    if (k === "other_places") {
+      const idx = list.querySelectorAll(".place-row").length;
+      list.insertAdjacentHTML("beforeend", placeRowHtml({ name: "", address: "", code: "", town: "" }, idx, ""));
+      const inp = list.lastElementChild.querySelector("input");
+      if (inp) inp.focus();
+      syncProgPlaces(id);
+    } else if (k === "programme") {
+      const rows = list.querySelectorAll(".prog-row");
+      if (rows.length >= 14) return;
+      const plEd = document.querySelector(`.struct-editor[data-ev="${CSS.escape(id)}"][data-k="other_places"]`);
+      const e = DATA.events.find(x => x.id === id);
+      const f = e ? formOf(e) : {};
+      const places = plEd ? readPlacesEditor(plEd) : parsePlaces(f.other_places);
+      const locInput = document.querySelector(`input[data-ev="${CSS.escape(id)}"][data-k="location_name"]`);
+      const mainName = locInput ? locInput.value : (f.location_name || "");
+      list.insertAdjacentHTML("beforeend", progRowHtml({ date: "", time: "", place: "" }, places, mainName, ""));
+      if (rows.length + 1 >= 14) add.disabled = true;
+      const inp = list.lastElementChild.querySelector("input");
+      if (inp) inp.focus();
+    }
+    return;
+  }
+  const rm = t.closest("button.struct-rm");
+  if (rm && db) {
+    const se = rm.closest(".struct-editor");
+    const row = rm.closest(".place-row, .prog-row");
+    if (row) row.remove();
+    saveStructured(se);
+    return;
+  }
   const f = t.closest("button[data-f]");
   if (f) { active = f.dataset.f; try { localStorage.setItem("pr-filter", active); } catch {} render(); return; }
   const sf = t.closest("button[data-src]");
@@ -670,7 +918,7 @@ document.addEventListener("keydown", ev => { if (ev.key === "Escape" && popOpen)
 #pr-login .err { color: var(--no); font-weight: 600; margin: 0; }
 #pr-login .small { color: var(--muted); font-size: 14px; margin: 0; }
 #pr-login a { color: var(--accent); }
-#pr-user { position: fixed; top: 8px; right: 12px; z-index: 30; font-size: 13px; color: var(--muted); display: flex; gap: 8px; align-items: center; }
+#pr-user { max-width: 1280px; margin: 0 auto; padding: 10px max(16px, env(safe-area-inset-right, 0px)) 0 max(16px, env(safe-area-inset-left, 0px)); font-size: 13px; color: var(--muted); display: flex; gap: 8px; align-items: center; justify-content: flex-end; }
 #pr-user button { font-size: 12px; padding: 2px 10px; background: transparent; color: var(--muted); border: 1px solid var(--line); }
 </style>
 <form id="pr-login" hidden>
@@ -683,7 +931,6 @@ document.addEventListener("keydown", ev => { if (ev.key === "Escape" && popOpen)
   <p class="err" id="pr-err" hidden></p>
   <p class="small">Mot de passe oublié : le changer depuis <a href="https://planetraves.fr" target="_blank" rel="noopener">planetraves.fr</a>.</p>
 </form>
-<div id="pr-user" hidden><span id="pr-who"></span><button type="button" id="pr-out">Se déconnecter</button></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 (() => {
