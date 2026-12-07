@@ -750,6 +750,14 @@ document.addEventListener("keydown", ev => { if (ev.key === "Escape" && popOpen)
         await Promise.all(names.map(n => refresh(n).catch(() => {})));
         return;
       } catch (e) {
+        if (e.status === 400 && /Unknown action/.test(e.message)) {
+          // function not redeployed yet (no "batch"): save file by file, one commit each
+          for (const n of names) {
+            const mine = ops.filter(o => o.c === n);
+            await mutate(n, m => mine.forEach(o => { if (o.data === null) delete m[o.id]; else m[o.id] = o.data; }), message.split("\n")[0]);
+          }
+          return;
+        }
         if (e.status !== 409) throw e;
         await new Promise(res => setTimeout(res, 400 + Math.random() * 800));
       }
