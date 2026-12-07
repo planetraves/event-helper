@@ -445,7 +445,7 @@ async function saveField(el) {
 
 const STRIP = new Set(["at", "_at", "requested_at"]);
 const sameDoc = (a, b) => { const f = o => JSON.stringify(Object.keys(o || {}).filter(k => !STRIP.has(k)).sort().map(k => [k, o[k]])); return f(a) === f(b); };
-const evTitle = id => (DATA.events.find(x => x.id === id) || {}).title || id;
+const idTitle = id => (DATA.events.find(x => x.id === id) || {}).title || id;
 const fieldLabel = k => ((FIELDS.find(f => f[0] === k) || [k, k])[1] || k).replace(" *", "");
 function applyEffective() {
   const eff = c => { const m = { ...committed[c] }; Object.values(pending).forEach(p => { if (p.c !== c) return; if (p.data === null) delete m[p.id]; else m[p.id] = p.data; }); return m; };
@@ -466,9 +466,9 @@ function cancelOp(key) { const [c, id] = key.split("/"); if (c === "relances") i
 function prunePending() { for (const [k, p] of Object.entries(pending)) if (isNoop(p.c, p.id, p.data)) delete pending[k]; savePending(); }
 function opLabel(p) {
   if (p.c !== "edits") return p.label;
-  if (p.data === null) return `Revenir à la fiche d'origine : ${evTitle(p.id)}`;
+  if (p.data === null) return `Revenir à la fiche d'origine : ${idTitle(p.id)}`;
   const f = Object.keys(p.data).filter(k => !k.startsWith("_")).map(fieldLabel);
-  return `Fiche modifiée : ${evTitle(p.id)}${f.length ? ` (${f.join(", ")})` : ""}`;
+  return `Fiche modifiée : ${idTitle(p.id)}${f.length ? ` (${f.join(", ")})` : ""}`;
 }
 const pendX = key => `<button type="button" class="pend-x" data-cancel="${esc(key)}" title="Annuler cette action" aria-label="Annuler cette action">×</button>`;
 const pendBox = (text, key) => `<span class="pslot"><span class="act is-pend">⏳ ${esc(text)}</span>${pendX(key)}</span>`;
@@ -616,27 +616,27 @@ document.addEventListener("click", async ev => {
   if (p) { popOpen = popOpen === p.dataset.pop ? null : p.dataset.pop; render(); return; }
   if (popOpen && !t.closest(".pop")) { popOpen = null; render(); }
   const x = t.closest("button[data-dismiss]");
-  if (x && db) { const id = x.dataset.dismiss; queueOp("dismissed", id, { at: new Date().toISOString() }, `Retirer de la veille : ${evTitle(id)}`); return; }
+  if (x && db) { const id = x.dataset.dismiss; queueOp("dismissed", id, { at: new Date().toISOString() }, `Retirer de la veille : ${idTitle(id)}`); return; }
   const cx = t.closest("button[data-cancel]");
   if (cx) { cancelOp(cx.dataset.cancel); return; }
   const inv = t.closest("button[data-invite]");
   if (inv) {
     const id = inv.dataset.invite; invited.add(id);
-    if (db && !relances[id]) queueOp("relances", id, { at: new Date().toISOString() }, `Relance : ${evTitle(id)}`); else render();
+    if (db && !relances[id]) queueOp("relances", id, { at: new Date().toISOString() }, `Relance : ${idTitle(id)}`); else render();
     return;
   }
   const po = t.closest("button[data-post]");
   if (po && db) {
     const id = po.dataset.post;
-    queueOp("publish_queue", id, { status: "demandé", requested_at: new Date().toISOString() }, `Publier : ${evTitle(id)}`);
+    queueOp("publish_queue", id, { status: "demandé", requested_at: new Date().toISOString() }, `Publier : ${idTitle(id)}`);
     return;
   }
   const up = t.closest("button[data-unpost]");
-  if (up && db) { const id = up.dataset.unpost; queueOp("publish_queue", id, null, `Annuler la publication : ${evTitle(id)}`); return; }
+  if (up && db) { const id = up.dataset.unpost; queueOp("publish_queue", id, null, `Annuler la publication : ${idTitle(id)}`); return; }
   const rs = t.closest("button[data-reset]");
   if (rs && db) { queueOp("edits", rs.dataset.reset, null, ""); return; }
   const r = t.closest("button[data-restore]");
-  if (r && db) { const id = r.dataset.restore; queueOp("dismissed", id, null, `Remettre dans la veille : ${evTitle(id)}`); return; }
+  if (r && db) { const id = r.dataset.restore; queueOp("dismissed", id, null, `Remettre dans la veille : ${idTitle(id)}`); return; }
   const b = t.closest("button.copy");
   if (!b) return;
   const e = DATA.events.find(x => x.id === b.dataset.id);
@@ -645,7 +645,7 @@ document.addEventListener("click", async ev => {
   const txt = message(e, kind);
   try { await navigator.clipboard.writeText(txt); b.textContent = "Message copié ✓"; }
   catch { const ta = document.createElement("textarea"); ta.value = txt; ta.rows = 7; ta.style.cssText = "width:100%;margin-top:6px"; b.closest(".item").querySelector(".detail").before(ta); ta.select(); b.textContent = "⌘C pour copier"; }
-  if (kind === "relance" && db && !relances[e.id]) queueOp("relances", e.id, { at: new Date().toISOString() }, `Relance : ${evTitle(e.id)}`);
+  if (kind === "relance" && db && !relances[e.id]) queueOp("relances", e.id, { at: new Date().toISOString() }, `Relance : ${idTitle(e.id)}`);
   setTimeout(() => { b.textContent = label; }, 2500);
 });
 document.addEventListener("keydown", ev => { if (ev.key === "Escape" && popOpen) { popOpen = null; render(); } });
