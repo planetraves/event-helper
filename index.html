@@ -392,6 +392,8 @@ let queue = {};
 // A "publié" request whose event is no longer on the site (checked after the publication) = removed from the site.
 const removedFromSite = e => { const q = queue[e.id]; return !!(q && q.status === "publié" && !e.on_site && DATA.site_checked && q.published_at && DATA.site_checked > q.published_at); };
 function queueLabel(e) {
+  const pq = pend("publish_queue", e.id);
+  if (pq) return `<span class="q wait">⏳ ${pq.data === null ? "Annulation à exécuter" : "Publication à exécuter"}</span>`;
   const q = queue[e.id];
   if (removedFromSite(e)) return `<span class="q err">Retiré du site après publication</span>`;
   if (q && q.status === "publié") return `<span class="q ok">Publié, en attente de rafraîchissement</span>`;
