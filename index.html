@@ -1,0 +1,673 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Veille Planet Raves</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@400;500;600;700&display=swap">
+<style>
+/* Layout: one wide agenda of thin rows (time · event · Source · Site · ✕); a row unfolds into the publish form fields */
+:root {
+  --bg: #eceaf4;
+  --surface: #ffffff;
+  --surface-2: #f5f4fa;
+  --fg: #1d1b33;
+  --muted: #615e7d;
+  --line: #d9d6e8;
+  --accent: #3b4bd8;
+  --no: #d6336c;
+  --ok: #1d8f5a;
+  --warn: #b26a00;
+  --off: #9c99b5;
+  --c-concert: #e0457b;
+  --c-spectacle: #2f6fd6;
+  --c-projection: #14996a;
+  --c-exposition: #c46a96;
+  --c-rencontre: #e07b12;
+  --c-autre: #8a9a12;
+  --body: "Barlow Semi Condensed", "Arial Narrow", system-ui, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #15142a; --surface: #1f1e38; --surface-2: #19182f; --fg: #ecebf7; --muted: #a5a3c4; --line: #34325a;
+    --accent: #8d97ff; --no: #ff6f9e; --ok: #4fd39a; --warn: #ffb44d; --off: #6c6a8e;
+    --c-concert: #ff6f9e; --c-spectacle: #6fa0ff; --c-projection: #4fd39a; --c-exposition: #f0a3c8; --c-rencontre: #ffa64d; --c-autre: #c8d84a;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #15142a; --surface: #1f1e38; --surface-2: #19182f; --fg: #ecebf7; --muted: #a5a3c4; --line: #34325a;
+  --accent: #8d97ff; --no: #ff6f9e; --ok: #4fd39a; --warn: #ffb44d; --off: #6c6a8e;
+  --c-concert: #ff6f9e; --c-spectacle: #6fa0ff; --c-projection: #4fd39a; --c-exposition: #f0a3c8; --c-rencontre: #ffa64d; --c-autre: #c8d84a;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--fg); font-family: var(--body); font-size: 17px; line-height: 1.45; }
+.wrap { max-width: 1280px; margin: 0 auto; padding-block: 28px 56px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); display: grid; gap: 28px; }
+header { display: grid; gap: 12px; }
+.kicker { font-size: 13px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+h1 { font-weight: 700; font-size: clamp(30px, 6vw, 40px); line-height: 1.05; margin: 0; text-wrap: balance; }
+.lede { margin: 0; color: var(--muted); max-width: 70ch; }
+.filters { display: flex; flex-wrap: wrap; gap: 8px; }
+.filters button { font: inherit; font-size: 15px; font-weight: 600; background: var(--surface); color: var(--fg); border: 1.5px solid var(--line); border-radius: 999px; padding: 5px 14px; cursor: pointer; display: inline-flex; gap: 8px; align-items: baseline; }
+.filters button b { font-variant-numeric: tabular-nums; }
+.filters button[aria-pressed="true"] { border-color: var(--accent); background: var(--accent); color: var(--surface); }
+button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.row { display: grid; grid-template-columns: 58px minmax(0, 1fr) 220px 230px 210px; gap: 0 14px; align-items: center; }
+#list { display: grid; gap: 18px; }
+.head { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: var(--bg); padding: 6px 14px; font-size: 13px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); border-bottom: 2px solid var(--line); }
+.day { display: grid; gap: 6px; }
+.day-label { font-weight: 700; font-size: 14px; letter-spacing: .08em; text-transform: uppercase; padding-left: 14px; }
+.rows { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; }
+.item { border-top: 1px solid var(--line); }
+.item:first-child { border-top: 0; }
+.item.gone .ev { opacity: .55; }
+.ev { padding: 7px 14px; min-width: 0; }
+.time { font-weight: 600; font-variant-numeric: tabular-nums; font-size: 15px; color: var(--muted); }
+.main { min-width: 0; display: grid; gap: 1px; text-align: left; font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+.main:hover h3 { color: var(--accent); }
+.line1 { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
+.chev { flex: none; color: var(--muted); font-size: 12px; width: 10px; transition: transform .15s; }
+.item.open .chev { transform: rotate(90deg); }
+.chip { flex: none; width: 9px; height: 9px; border-radius: 50%; background: var(--cat, var(--muted)); align-self: center; }
+.ev h3 { margin: 0; font-size: 17px; line-height: 1.25; font-weight: 700; overflow-wrap: anywhere; }
+.new { flex: none; font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); border: 1.5px solid var(--accent); border-radius: 5px; padding: 0 5px; }
+.meta { color: var(--muted); font-size: 14px; overflow-wrap: anywhere; padding-left: 18px; }
+.meta .cat { color: var(--cat, var(--muted)); font-weight: 600; }
+.st { display: flex; gap: 7px; align-items: center; font-size: 14px; min-width: 0; position: relative; }
+.st .dot { flex: none; width: 18px; height: 18px; border-radius: 50%; display: grid; place-items: center; font-size: 12px; font-weight: 700; color: var(--surface); }
+.st.yes .dot { background: var(--ok); }
+.st.no .dot { background: var(--no); }
+.st.none .dot { background: var(--off); }
+.st .txt { min-width: 0; overflow-wrap: anywhere; color: var(--muted); }
+.st.no .txt { color: var(--no); font-weight: 600; }
+.st .us { color: var(--accent); font-weight: 700; }
+.st .lbl { display: none; }
+.info { flex: none; width: 20px; height: 20px; border-radius: 50%; border: 1.5px solid var(--accent); color: var(--accent); background: transparent; font: italic 700 12px/1 Georgia, serif; cursor: pointer; display: grid; place-items: center; padding: 0; }
+.info[aria-expanded="true"] { background: var(--accent); color: var(--surface); }
+.pop { display: none; position: absolute; z-index: 20; top: calc(100% + 6px); right: 0; width: min(420px, 86vw); background: var(--surface); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 10px 30px rgba(20, 18, 50, .22); padding: 12px; gap: 10px; grid-template-columns: 110px 1fr; }
+.pop.solo { grid-template-columns: 1fr; }
+.st:hover .pop, .pop.show { display: grid; }
+@media (hover: none) { .st:hover .pop:not(.show) { display: none; } }
+.pop img { width: 110px; border-radius: 6px; display: block; }
+.pop .msg { font-size: 14px; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 300px; overflow: auto; color: var(--fg); }
+.pop .from { grid-column: 1 / -1; font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+button.copy { flex: none; white-space: nowrap; font: inherit; font-size: 13px; font-weight: 600; color: var(--accent); background: transparent; border: 1.5px solid var(--accent); border-radius: 999px; padding: 1px 10px; cursor: pointer; margin-left: auto; }
+button.copy:hover { background: var(--accent); color: var(--surface); }
+.st.no { flex-wrap: wrap; }
+.acts { margin-left: auto; display: flex; flex-direction: column; gap: 4px; align-items: stretch; }
+.acts button.copy { margin-left: 0; }
+.q { font-weight: 600; }
+.srcs { display: grid; gap: 3px; min-width: 0; }
+.sname { color: var(--fg); font-weight: 600; }
+.st .txt a { color: var(--accent); }
+.ftitle { font-size: 13px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); font-weight: 700; margin-bottom: -4px; }
+.rel { display: block; font-size: 12px; color: var(--muted); font-weight: 500; }
+.q.wait { color: var(--warn); }
+.q.ok { color: var(--ok); }
+.q.err { color: var(--no); }
+/* action stack: actions = white on colour; "copy a message" = colour on white */
+.row > .acts { margin: 0; display: flex; flex-direction: column; gap: 5px; align-items: stretch; }
+.acts button { font: inherit; font-size: 13px; font-weight: 700; white-space: nowrap; border-radius: 999px; padding: 2px 12px; cursor: pointer; text-align: center; margin: 0; }
+.act { color: var(--surface); background: var(--c, var(--accent)); border: 1.5px solid var(--c, var(--accent)); }
+.act:hover { filter: brightness(1.1); }
+.act.invite, .act.restore { --c: var(--accent); }
+.act.post { --c: var(--ok); }
+.act.drop { --c: var(--no); }
+.act.wait { --c: var(--muted); }
+.acts button.copy { font-weight: 600; }
+
+.detail { display: none; padding: 4px 14px 16px 86px; }
+.item.open .detail { display: grid; gap: 12px; }
+.checks { display: grid; gap: 4px; margin: 0; padding: 8px 12px; list-style: none; background: color-mix(in srgb, var(--warn) 12%, var(--surface)); border-radius: 8px; font-size: 14px; }
+.checks li::before { content: "À vérifier · "; font-weight: 700; color: var(--warn); }
+.form { display: grid; grid-template-columns: minmax(0, 1fr) 180px; gap: 16px; align-items: start; }
+.fields { display: grid; grid-template-columns: 160px minmax(0, 1fr); gap: 0; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; font-size: 15px; }
+.fields dt, .fields dd { margin: 0; padding: 5px 10px; border-top: 1px solid var(--line); }
+.fields dt:first-of-type, .fields dd:first-of-type { border-top: 0; }
+.fields dt { color: var(--muted); background: var(--surface-2); font-weight: 600; }
+.fields dd { overflow-wrap: anywhere; white-space: pre-wrap; }
+.fields dd.empty { color: var(--off); }
+.fields dt { display: flex; align-items: center; }
+.fields dd { padding: 4px 8px; }
+.fields input[type="text"], .fields input[type="date"], .fields input[type="time"], .fields input[type="number"], .fields select, .fields textarea { font: inherit; font-size: 15px; color: var(--fg); background: var(--surface); border: 1px solid transparent; border-radius: 6px; padding: 3px 6px; width: 100%; min-width: 0; }
+.fields input[type="text"][data-k="title"] { width: calc(100% - 56px); }
+.fields input[type="number"] { width: 110px; }
+.fields input:hover, .fields select:hover, .fields textarea:hover { border-color: var(--line); }
+.fields input:focus, .fields select:focus, .fields textarea:focus { outline: none; border-color: var(--accent); }
+.fields textarea { resize: vertical; line-height: 1.4; }
+.fields .err { border-color: var(--no) !important; }
+.fields .chg, .fields dt.chg { background: color-mix(in srgb, var(--accent) 10%, var(--surface)); }
+.fields dt.chg { color: var(--accent); }
+.cats { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 15px; }
+.cats label, .tog { display: inline-flex; gap: 5px; align-items: center; cursor: pointer; }
+.editbar { font-size: 14px; color: var(--accent); }
+.editbar.quiet { color: var(--muted); }
+.linkbtn { font: inherit; font-size: 14px; background: none; border: 0; padding: 0; color: var(--accent); text-decoration: underline; cursor: pointer; }
+.fields .sect { grid-column: 1 / -1; background: var(--surface-2); font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); padding: 6px 10px; border-top: 1px solid var(--line); }
+.fields .sect:first-child { border-top: 0; }
+.count { color: var(--muted); font-size: 13px; }
+.acct-note { color: var(--muted); font-size: 13px; padding: 2px 6px 0; }
+.count.over { color: var(--no); font-weight: 700; }
+.poster img { width: 100%; border-radius: 8px; border: 1px solid var(--line); display: block; }
+.poster small { color: var(--muted); font-size: 13px; }
+.plain { color: var(--muted); font-size: 15px; }
+.empty { color: var(--muted); }
+footer { color: var(--muted); font-size: 14px; border-top: 1px solid var(--line); padding-top: 14px; display: grid; gap: 4px; }
+@media (max-width: 1000px) {
+  .row { grid-template-columns: 46px minmax(0, 1fr) 30px; gap: 4px 10px; }
+  .head { display: none; }
+  .row > .st, .row > .srcs { grid-column: 2; padding-left: 14px; }
+  .meta { padding-left: 35px; }
+  .line1 { display: grid; grid-template-columns: 10px 9px minmax(0, 1fr); column-gap: 8px; row-gap: 3px; align-items: start; }
+  .chev { padding-top: 3px; }
+  .chip { align-self: start; margin-top: 7px; }
+  .new { grid-column: 3; justify-self: start; }
+  .st { flex-wrap: wrap; }
+  .st .txt { flex: 1 1 0; }
+  .acts { flex: 1 0 100%; flex-direction: row; flex-wrap: wrap; justify-content: flex-end; }
+  .row > .acts { grid-column: 2 / -1; flex-direction: row; flex-wrap: wrap; justify-content: flex-end; padding-left: 14px; }
+  .st .lbl { display: inline; font-weight: 700; color: var(--fg); }
+  .time { align-self: start; padding-top: 2px; }
+  .ev { padding: 9px 12px; }
+  .detail { padding: 4px 12px 14px; }
+  .form { grid-template-columns: 1fr; }
+  .fields { grid-template-columns: 120px minmax(0, 1fr); }
+  .pop { left: 0; right: auto; }
+}
+@media (prefers-reduced-motion: reduce) { .chev { transition: none; } }
+</style>
+
+<div class="wrap">
+  <header>
+    <div class="kicker" id="kicker"></div>
+    <h1>Veille Planet Raves</h1>
+    <p class="lede" id="lede"></p>
+    <div class="ftitle" id="ftitle">État de la publication</div>
+    <div class="filters" id="filters" role="group" aria-labelledby="ftitle"></div>
+  </header>
+  <div id="list"></div>
+  <footer id="footer"></footer>
+</div>
+
+<script type="text/plain" id="veille-app">
+const DATA = window.__VEILLE_DATA || /*__DATA__*/null;
+// GitHub version (veille-github/index.html): images come from the private repo through the loader
+const GH = !!window.__VEILLE_DB;
+const thumbUrl = n => window.__VEILLE_THUMB ? window.__VEILLE_THUMB(n) : `thumbs/${n}.jpg`;
+
+const CAT = { Concert: "--c-concert", Spectacle: "--c-spectacle", Projection: "--c-projection", Exposition: "--c-exposition", Rencontre: "--c-rencontre", Autre: "--c-autre" };
+const today = DATA.generated.slice(0, 10);
+const d = s => new Date(s + "T12:00:00");
+const fmtDay = s => d(s).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", year: s.slice(0, 4) !== today.slice(0, 4) ? "numeric" : undefined });
+const fmtShort = s => d(s).toLocaleDateString("fr-FR", { weekday: "short", day: "numeric", month: "short" });
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const el = id => document.getElementById(id);
+
+const SRC = Object.fromEntries((DATA.sources_config || []).map(s => [s.id, s]));
+const srcOf = e => e.sources || [];
+const onSignal = e => srcOf(e).length > 0;  // "has at least one source"
+const firstSrc = e => srcOf(e)[0] || {};
+const srcLabel = id => (SRC[id] && SRC[id].label) || id;
+const newestSrcDate = e => srcOf(e).map(s => s.date || "").sort().pop() || "";
+const yesterday = new Date(d(today).getTime() - 864e5).toISOString().slice(0, 10);
+const newSince = (DATA.prev_signal_check || yesterday).slice(0, 10);
+const current = DATA.events.filter(e => e.end ? e.end >= today : e.date >= today);
+const ongoing = current.filter(e => e.end && e.date < today);
+const dated = current.filter(e => !ongoing.includes(e)).sort((a, b) => a.date.localeCompare(b.date) || (a.time || "").localeCompare(b.time || ""));
+
+let dismissed = new Set();
+let db = null;
+const open = new Set();
+let popOpen = null;
+
+const FILTERS = [
+  ["all", "Tous", e => !dismissed.has(e.id), "Tous les événements à venir"],
+  ["missing", "À publier", e => !dismissed.has(e.id) && onSignal(e) && !e.on_site, "Repérés dans nos sources (Signal, sites…) mais pas encore sur planetraves.fr"],
+  ["both", "Repérés et en ligne", e => !dismissed.has(e.id) && onSignal(e) && e.on_site, "Repérés dans nos sources et déjà sur planetraves.fr"],
+  ["site", "Publiés hors veille", e => !dismissed.has(e.id) && !onSignal(e), "Sur planetraves.fr, publiés directement par leurs organisateurs, sans passer par nos sources"],
+  ["gone", "Retirés de la veille", e => dismissed.has(e.id), "Retirés par l'équipe (erreur, hors charte, pas intéressant)"]
+];
+let srcActive = "all";
+const srcMatch = e => srcActive === "all" || (srcActive === "none" ? !onSignal(e) : srcOf(e).some(s => s.src === srcActive));
+let active = "all";
+try { active = localStorage.getItem("pr-filter") || "all"; } catch {}
+if (!FILTERS.some(f => f[0] === active)) active = "all";
+
+el("kicker").textContent = (DATA.sources_config || []).map(s => s.label).join(" · ") + " × planetraves.fr";
+el("lede").textContent = `Point du ${fmtDay(today)}. Tous les événements à venir, avec pour chacun où on l'a repéré (${(DATA.sources_config || []).map(s => s.label).join(", ")}) et s'il est publié sur le site. Clique sur un événement pour voir la fiche prête à publier.`;
+
+// Messages to the person who shared the event (Signal) or to the organiser (web source)
+const SIGN = "Raphaël";
+const firstName = e => { const s = firstSrc(e); if (s.src !== "signal") return s.by || (SRC[s.src] && SRC[s.src].contact) || ""; return s.by && s.by.length > 2 ? s.by.split(" ")[0] : ""; };
+const seenWhere = e => { const s = firstSrc(e); return s.src === "signal" ? "sur le groupe Signal" : (SRC[s.src] && SRC[s.src].where) || `sur le ${(SRC[s.src] && SRC[s.src].long_label) || "web"}`; };
+const evTitle = e => (e.form && (edits[e.id] || {}).title) || (e.form && e.form.title) || e.title;
+const siteLink = e => e.site_id ? `https://planetraves.fr#id=${e.site_id}&type=myevent` : "https://planetraves.fr";
+function message(e, kind) {
+  const who = firstName(e);
+  const hi = `Bonjour${who ? " " + who : ""}`;
+  if (kind === "relance") return `${hi} ! On a vu passer « ${evTitle(e)} » ${seenWhere(e)}. Je ne sais pas si tu as vu, mais on a lancé il y a quelque temps planetraves.fr, un agenda culturel collaboratif, sur lequel tu peux publier ton événement en 2 minutes : https://planetraves.fr/submit/
+Si tu es amené·e à publier souvent, demande à devenir contributeur·rice officiel·le : tes événements seront en ligne tout de suite.
+Bonne journée,
+${SIGN}`;
+  if (kind === "posted-after-relance") return `${hi}, on s'est permis de publier nous-mêmes « ${evTitle(e)} » sur l'agenda planetraves.fr. Voici le lien de l'événement : ${siteLink(e)}
+Si tu veux faire des modifications, ou tout simplement qu'on le retire, dis-le-nous.
+Bonne journée,
+${SIGN}`;
+  const what = firstSrc(e).src === "signal" ? `l'événement que tu as partagé, « ${evTitle(e)} »,` : `« ${evTitle(e)} », repéré ${seenWhere(e)},`;
+  return `${hi},
+on s'est permis de publier ${what} sur l'agenda collaboratif planetraves.fr (que l'on vient de lancer).
+Voici le lien de l'événement : ${siteLink(e)}
+Si tu veux faire des modifications, ou tout simplement qu'on le retire, dis-le-nous.
+Et d'ailleurs, pour les prochaines fois, tu peux tout à fait publier directement tes événements sur l'agenda : https://planetraves.fr/submit/
+Bonne journée,
+${SIGN}`;
+}
+let relances = {};
+const relanceDate = e => relances[e.id] && relances[e.id].at ? fmtShort(relances[e.id].at.slice(0, 10)) : "";
+
+const CATS = ["concert", "spectacle", "projection", "exposition", "rencontre", "autre"];
+const PRICES = [["gratuit", "Gratuit"], ["prix libre", "Prix libre"], ["payant", "Payant"]];
+const normPrice = p => ({ 0: "gratuit", 1: "prix libre", 2: "payant" }[p] ?? p ?? "gratuit");
+// [section] or [field, label, type]
+const FIELDS = [
+  ["Évènement"],
+  ["title", "Titre *", "text"], ["category", "Catégories *", "cats"], ["tags", "Tags *", "tags"],
+  ["Lieu"],
+  ["location_name", "Nom du lieu *", "text"], ["location_address", "Numéro et rue *", "text"], ["location_address_2", "Complément d'adresse", "text"],
+  ["location_address_code", "Code postal *", "text"], ["location_address_town", "Ville *", "text"],
+  ["other_places", "Autres lieux", "places"],
+  ["Quand"],
+  ["event_date", "Date *", "date"], ["end_date", "Date de fin", "date"], ["event_start_time", "Heure de début", "time"],
+  ["programme", "Programme", "prog"],
+  ["Détails"],
+  ["long_description", "Description", "area"], ["min_age", "Âge minimum", "num"], ["max_age", "Âge maximum", "num"],
+  ["phone", "Téléphone", "text"], ["email", "Email", "text"], ["site_url", "Site internet", "text"],
+  ["to_eat", "À manger sur place", "bool"], ["to_drink", "Buvette sur place", "bool"],
+  ["Publication"],
+  ["publish_as", "Publié au nom de", "account"],
+  ["Prix"],
+  ["price", "Prix / participation", "price"], ["max_price", "Prix (€)", "num"], ["min_price", "Prix réduit (€)", "num"]
+];
+let edits = {};
+const formOf = e => ({ ...e.form, ...(edits[e.id] || {}) });
+
+function input(id, k, type, val, dis) {
+  const n = `data-ev="${esc(id)}" data-k="${k}"${dis}`;
+  const v = val ?? "";
+  switch (type) {
+    case "text": return `<input type="text" ${n} value="${esc(v)}"${k === "title" ? ` maxlength="60"` : ""}>${k === "title" ? ` <span class="count${String(v).length > 60 ? " over" : ""}">${String(v).length}/60</span>` : ""}`;
+    case "date": return `<input type="date" ${n} value="${esc(v)}">`;
+    case "time": return `<input type="time" ${n} value="${esc(v)}">`;
+    case "num": return `<input type="number" min="0" step="1" ${n} value="${esc(v)}">`;
+    case "area": return `<textarea rows="${Math.min(14, Math.max(4, String(v).split("\n").length + Math.ceil(String(v).length / 90)))}" ${n}>${esc(v)}</textarea>`;
+    case "prog": return `<textarea rows="${Math.max(3, String(v).split("\n").length + 1)}" ${n} placeholder="Horaires différents selon les jours, jours sautés ou plusieurs lieux : une ligne par jour, ex.&#10;18/12 18h&#10;19/12 9h30&#10;20/12 10h @2   (@2 = 2e lieu)&#10;Remplace date, date de fin et heure. 14 jours max, un horaire par lieu et par jour.">${esc(v)}</textarea>`;
+    case "places": { const t = Array.isArray(v) ? v.map(l => [l.name, l.address, l.code, l.town].join(" ; ")).join("\n") : v;
+      return `<textarea rows="${Math.max(2, String(t).split("\n").length + 1)}" ${n} placeholder="Une ligne par lieu : Nom ; numéro et rue ; code postal ; ville&#10;(lieu n°2, n°3… à utiliser dans le programme avec @2, @3…)">${esc(t)}</textarea>`; }
+    case "account": {
+      // existing account on planetraves.fr (match_accounts.py), else « Planet Raves »; names only, never emails
+      const ev = DATA.events.find(x => x.id === id) || {};
+      const why = v && ev.form && ev.form.publish_as === v ? ev.form._publish_why : null;
+      const note = v ? `compte existant sur planetraves.fr${why ? ` (trouvé : ${why})` : " (choisi à la main)"}` : "aucun compte trouvé pour ce lieu ou cet organisateur";
+      const names = (DATA.accounts || []).map(a => a.name).filter(x => x && !x.includes("@") && !(DATA.team || []).includes(x));
+      if (v && !names.includes(v)) names.unshift(v);
+      return `<select ${n}><option value="">Planet Raves</option>${names.map(x => `<option value="${esc(x)}"${v === x ? " selected" : ""}>${esc(x)}</option>`).join("")}</select><div class="acct-note">${esc(note)}</div>`;
+    }
+    case "bool": return `<label class="tog"><input type="checkbox" ${n}${v ? " checked" : ""}> ${v ? "Oui" : "Non"}</label>`;
+    case "tags": return `<input type="text" ${n} value="${esc((v || []).join(", "))}" placeholder="jazz, poésie… (1 à 4, séparés par des virgules)">`;
+    case "price": return `<select ${n}>${PRICES.map(([p, l]) => `<option value="${p}"${normPrice(v) === p ? " selected" : ""}>${l}</option>`).join("")}</select>`;
+    case "cats": {
+      const set = new Set((v || []).map(String));
+      return `<span class="cats">${CATS.map(c => `<label><input type="checkbox" data-ev="${esc(id)}" data-k="category" data-cat="${c}"${set.has(c) ? " checked" : ""}${dis}> ${c.charAt(0).toUpperCase() + c.slice(1)}</label>`).join("")}</span>`;
+    }
+  }
+}
+
+function detail(e) {
+  if (!e.form) {
+    const who = e.site_by ? ` par ${esc(e.site_by)}` : "";
+    return e.on_site
+      ? `<p class="plain">Déjà en ligne sur planetraves.fr${who}.</p>`
+      : `<p class="plain">Pas encore de fiche préparée pour cet événement.</p>`;
+  }
+  const f = formOf(e);
+  const changed = new Set(Object.keys(edits[e.id] || {}).filter(k => !k.startsWith("_")));
+  const dis = db ? "" : " disabled";
+  const rows = FIELDS.map(r => r.length === 1 ? `<div class="sect">${r[0]}</div>`
+    : `<dt${changed.has(r[0]) ? ` class="chg"` : ""}>${r[1]}</dt><dd${changed.has(r[0]) ? ` class="chg"` : ""}>${input(e.id, r[0], r[2], f[r[0]], dis)}</dd>`).join("");
+  const checks = (e.form._check || []).map(c => `<li>${esc(c)}</li>`).join("");
+  const bar = changed.size
+    ? `<div class="editbar">${changed.size} champ${changed.size > 1 ? "s" : ""} modifié${changed.size > 1 ? "s" : ""} (en couleur) : je les reprendrai à la publication. <button type="button" class="linkbtn" data-reset="${esc(e.id)}">Revenir à la fiche d'origine</button></div>`
+    : db ? `<div class="editbar quiet">Les champs sont modifiables : chaque changement est enregistré pour toute l'équipe.</div>` : `<div class="editbar quiet">Modification indisponible ici (connexion à la base impossible).</div>`;
+  const img = e.image ? `<div class="poster"><img src="${esc(thumbUrl(e.image))}" data-thumb="${esc(e.image)}" alt="Affiche de ${esc(e.title)}" loading="lazy"><small>Image envoyée : ${esc((e.form.image_path || "").split("/").pop())}</small></div>` : `<div class="poster"><small>Pas d'image</small></div>`;
+  return `${checks ? `<ul class="checks">${checks}</ul>` : ""}${bar}<div class="form"><dl class="fields">${rows}</dl>${img}</div>`;
+}
+
+// Publish requests: the page cannot publish by itself (the database key stays on Raphaël's Mac).
+// "Publier nous-mêmes" queues the event; Claude publishes the queue when asked in chat, then marks it "publié".
+let queue = {};
+// A "publié" request whose event is no longer on the site (checked after the publication) = removed from the site.
+const removedFromSite = e => { const q = queue[e.id]; return !!(q && q.status === "publié" && !e.on_site && DATA.site_checked && q.published_at && DATA.site_checked > q.published_at); };
+function queueLabel(e) {
+  const q = queue[e.id];
+  if (removedFromSite(e)) return `<span class="q err">Retiré du site après publication</span>`;
+  if (q && q.status === "publié") return `<span class="q ok">Publié, en attente de rafraîchissement</span>`;
+  if (q && q.status === "erreur") return `<span class="q err" title="${esc(q.message || "")}">Échec de publication${q.message ? ` : ${esc(q.message)}` : ""}</span>`;
+  if (q) return `<span class="q wait">Demande de publication envoyée</span>`;
+  return "Pas en ligne";
+}
+let invited = new Set();  // "Inviter à publier" clicked here (relance saved in the db when there is one)
+function actions(e, sig, team, gone) {
+  const who = esc(firstName(e) || srcLabel(firstSrc(e).src));
+  const q = queue[e.id], removed = removedFromSite(e);
+  const copyOnline = `<button class="copy" type="button" data-id="${esc(e.id)}" data-kind="${relances[e.id] ? "posted-after-relance" : "posted"}" title="Copie un message pour prévenir ${who} que l'événement est en ligne">Copier le message « c'est en ligne »</button>`;
+  const b = [];
+  if (e.on_site) {
+    if (team && sig) b.push(copyOnline);
+  } else if (sig) {
+    b.push(relances[e.id] || invited.has(e.id)
+      ? `<button class="copy" type="button" data-id="${esc(e.id)}" data-kind="relance" title="Copie le message qui invite ${who} à publier son événement">Copier le message d'invitation</button>`
+      : `<button class="act invite" type="button" data-invite="${esc(e.id)}" title="Marque l'événement comme relancé, puis propose de copier le message">Inviter à publier</button>`);
+    if (db && e.form) {
+      if (q && q.status === "publié" && !removed) b.push(copyOnline);
+      else if (q && q.status === "demandé") b.push(`<button class="act wait" type="button" data-unpost="${esc(e.id)}" title="La publication est en cours : cliquer pour l'annuler">Annuler la publication</button>`);
+      else b.push(`<button class="act post" type="button" data-post="${esc(e.id)}" title="Publier cette fiche sur planetraves.fr">Publier</button>`);
+    }
+    if (db) b.push(gone
+      ? `<button class="act restore" type="button" data-restore="${esc(e.id)}" title="Remettre dans la veille">Remettre dans la veille</button>`
+      : `<button class="act drop" type="button" data-dismiss="${esc(e.id)}" title="Erreur, hors charte ou pas intéressant : retirer pour toute l'équipe">Retirer de la veille</button>`);
+  }
+  return b.length ? `<div class="acts">${b.join("")}</div>` : `<span></span>`;
+}
+
+async function saveField(el) {
+  const id = el.dataset.ev, k = el.dataset.k;
+  const e = DATA.events.find(x => x.id === id);
+  if (!e || !db) return;
+  let val;
+  if (k === "category") val = [...document.querySelectorAll(`input[data-ev="${CSS.escape(id)}"][data-k="category"]:checked`)].map(x => x.dataset.cat);
+  else if (el.type === "checkbox") val = el.checked;
+  else if (el.type === "number") val = el.value === "" ? null : Number(el.value);
+  else if (k === "tags") val = el.value.split(",").map(s => s.trim().toLowerCase()).filter(Boolean).slice(0, 4);
+  else val = el.value;
+  const next = { ...(edits[id] || {}) };
+  if (JSON.stringify(val) === JSON.stringify(e.form[k] ?? (val === null ? null : undefined)) || (val === "" && !e.form[k])) delete next[k]; else next[k] = val;
+  const keys = Object.keys(next).filter(x => !x.startsWith("_"));
+  try {
+    if (keys.length) await db.collection("edits").doc(id).set({ ...next, _at: new Date().toISOString() });
+    else await db.collection("edits").doc(id).delete();
+  } catch { el.classList.add("err"); }
+}
+
+function card(e) {
+  const cat = CAT[e.category] || "--muted";
+  const sig = onSignal(e);
+  const missing = sig && !e.on_site;
+  const gone = dismissed.has(e.id);
+  const lines = srcOf(e).map((src, i) => {
+    const key = `${e.id}:${i}`;
+    const who = src.src === "signal" ? `${esc(src.by || "")} · ${fmtShort(src.date)}` : (src.url ? `<a href="${esc(src.url)}" target="_blank" rel="noopener">fiche</a> · vu le ${fmtShort(src.date)}` : `vu le ${fmtShort(src.date)}`);
+    const has = src.text || src.image;
+    const pop = has ? `<button class="info" type="button" data-pop="${esc(key)}" aria-label="Voir l'annonce d'origine" aria-expanded="${popOpen === key}">i</button>
+      <div class="pop${src.image ? "" : " solo"}${popOpen === key ? " show" : ""}" role="dialog" aria-label="Annonce d'origine"><div class="from">${esc(srcLabel(src.src))} · ${src.src === "signal" ? esc(src.by || "") + " · " + esc(src.time ? src.date + " " + src.time : fmtShort(src.date)) : `<a href="${esc(src.url || "")}" target="_blank" rel="noopener">voir sur le site</a>`}</div>${src.image ? `<img src="${esc(thumbUrl(src.image))}" data-thumb="${esc(src.image)}" alt="">` : ""}<div class="msg">${esc(src.text || "(affiche seule, sans texte)")}</div></div>` : "";
+    return `<div class="st yes"><span class="dot">✓</span><span class="txt"><b class="sname">${esc(srcLabel(src.src))}</b> · ${who}</span>${pop}</div>`;
+  });
+  const sigBox = sig ? `<div class="srcs">${lines.join("")}</div>`
+    : `<div class="st none"><span class="dot">–</span><span class="txt"><span class="lbl">Source · </span>Aucune (publié hors veille)</span></div>`;
+  const team = (DATA.team || []).some(n => n.toLowerCase() === String(e.site_by || "").toLowerCase());
+  const siteBy = e.site_by ? (team ? ` · <span class="us">par nous</span>` : ` · par ${esc(e.site_by)}`) : "";
+  const rel = relanceDate(e);
+  const relNote = rel ? `<span class="rel">relancé le ${rel}</span>` : "";
+  const siteBox = e.on_site
+    ? `<div class="st yes"><span class="dot">✓</span><span class="txt"><span class="lbl">Site · </span>En ligne${siteBy}${relNote}</span></div>`
+    : `<div class="st no"><span class="dot">✕</span><span class="txt"><span class="lbl">Site · </span>${queueLabel(e)}${relNote}</span></div>`;
+  const xBtn = actions(e, sig, team, gone);
+  const meta = [`<span class="cat">${esc(e.category)}</span>`, esc(e.place) + (e.town ? ", " + esc(e.town) : ""), esc(e.price), e.end ? `jusqu'au ${fmtShort(e.end)}` : ""].filter(Boolean).join(" · ");
+  return `<div class="item${open.has(e.id) ? " open" : ""}${gone ? " gone" : ""}" style="--cat: var(${cat})">
+    <article class="ev row">
+      <div class="time">${esc(e.time ? e.time.split(" ")[0] : "—")}</div>
+      <button class="main" type="button" data-open="${esc(e.id)}" aria-expanded="${open.has(e.id)}">
+        <span class="line1"><span class="chev">▶</span><span class="chip"></span><h3>${esc(e.title)}</h3>${missing && newestSrcDate(e) >= newSince ? `<span class="new">Nouveau</span>` : ""}</span>
+        <span class="meta">${meta}</span>
+      </button>
+      ${sigBox}${siteBox}${xBtn}
+    </article>
+    <div class="detail">${open.has(e.id) ? detail(e) : ""}</div>
+  </div>`;
+}
+
+function render() {
+  el("filters").innerHTML = FILTERS.filter(f => f[0] !== "gone" || db).map(([k, label, fn, tip]) => `<button type="button" data-f="${k}" aria-pressed="${k === active}" title="${esc(tip)}">${label} <b>${current.filter(fn).length}</b></button>`).join("");
+  const fn0 = (FILTERS.find(f => f[0] === active) || FILTERS[0])[2];
+  const fn = e => fn0(e) && srcMatch(e);
+  const groups = [];
+  const og = ongoing.filter(fn);
+  if (og.length) groups.push(["En cours", og]);
+  const byDay = {};
+  dated.filter(fn).forEach(e => (byDay[e.date] ||= []).push(e));
+  Object.keys(byDay).forEach(k => groups.push([k === today ? "Aujourd'hui" : fmtDay(k), byDay[k]]));
+  const head = `<div class="head row"><span>Heure</span><span>Événement</span><span>Source</span><span>Site</span><span>Actions</span></div>`;
+  el("list").innerHTML = groups.length ? head + groups.map(([label, evs]) => `<section class="day"><div class="day-label">${label}</div><div class="rows">${evs.map(card).join("")}</div></section>`).join("") : `<p class="empty">${active === "gone" ? "Aucun événement écarté." : "Aucun événement dans cette catégorie."}</p>`;
+}
+render();
+// Don't redraw under someone's cursor: wait until they leave the field
+let pendingRender = false;
+function safeRender() {
+  const a = document.activeElement;
+  if (a && a.closest && a.closest(".detail") && /INPUT|TEXTAREA|SELECT/.test(a.tagName)) { pendingRender = true; return; }
+  render();
+}
+document.addEventListener("focusout", () => setTimeout(() => { if (pendingRender) { pendingRender = false; safeRender(); } }, 0));
+document.addEventListener("change", ev => { const t = ev.target; if (t.dataset && t.dataset.ev) saveField(t); });
+document.addEventListener("input", ev => { const t = ev.target; if (t.dataset && t.dataset.k === "title") { const c = t.nextElementSibling; if (c) { c.textContent = t.value.length + "/60"; c.classList.toggle("over", t.value.length > 60); } } });
+
+el("footer").innerHTML = `<span>Dernière veille des sources : ${d(DATA.last_signal_check.slice(0, 10)).toLocaleDateString("fr-FR")} à ${DATA.last_signal_check.slice(11, 16)}. Historique Signal disponible depuis le ${fmtShort(DATA.signal_history_from)}.</span><span>« Nouveau » : repéré dans une source depuis la veille précédente (${fmtShort(newSince)}) et pas encore en ligne. « Par nous » : créé sur le site par ${(DATA.team || []).join(", ")}. « Retirer de la veille » retire un événement pour toute l'équipe ; il reste visible dans « Retirés de la veille » (bouton « Remettre dans la veille »). ${GH ? "« Publier » publie la fiche (avec vos modifications) sur planetraves.fr en quelques minutes, au nom du compte indiqué dans la fiche : celui du lieu ou de l'organisateur s'il existe déjà sur le site, sinon Planet Raves." : "« Publier » envoie une demande de publication : Claude publie la fiche (avec vos modifications) quand Raphaël le lui demande."}</span>`;
+
+// Shared "écartés" list, kept in the artifact's database so everyone (and Claude) sees it
+(async () => {
+  try {
+    const h = window.__VEILLE_DB || await claude.use("db");
+    if (!h) return;
+    db = h;
+    db.collection("dismissed").onSnapshot(s => { dismissed = new Set(s.docs.filter(x => x.exists).map(x => x.id)); safeRender(); }, () => {});
+    db.collection("relances").onSnapshot(s => { relances = Object.fromEntries(s.docs.filter(x => x.exists).map(x => [x.id, x.data()])); safeRender(); }, () => {});
+    db.collection("publish_queue").onSnapshot(s => { queue = Object.fromEntries(s.docs.filter(x => x.exists).map(x => [x.id, x.data()])); safeRender(); }, () => {});
+    db.collection("edits").onSnapshot(s => { edits = Object.fromEntries(s.docs.filter(x => x.exists).map(x => [x.id, x.data()])); safeRender(); }, () => {});
+    render();
+  } catch {}
+})();
+
+document.addEventListener("click", async ev => {
+  const t = ev.target;
+  const f = t.closest("button[data-f]");
+  if (f) { active = f.dataset.f; try { localStorage.setItem("pr-filter", active); } catch {} render(); return; }
+  const sf = t.closest("button[data-src]");
+  if (sf) { srcActive = sf.dataset.src; try { localStorage.setItem("pr-src", srcActive); } catch {} render(); return; }
+  const o = t.closest("button[data-open]");
+  if (o) { const id = o.dataset.open; open.has(id) ? open.delete(id) : open.add(id); render(); return; }
+  const p = t.closest("button[data-pop]");
+  if (p) { popOpen = popOpen === p.dataset.pop ? null : p.dataset.pop; render(); return; }
+  if (popOpen && !t.closest(".pop")) { popOpen = null; render(); }
+  const x = t.closest("button[data-dismiss]");
+  if (x && db) { x.disabled = true; try { await db.collection("dismissed").doc(x.dataset.dismiss).set({ at: new Date().toISOString() }); } catch { x.disabled = false; } return; }
+  const inv = t.closest("button[data-invite]");
+  if (inv) {
+    const id = inv.dataset.invite; invited.add(id); inv.disabled = true;
+    if (db && !relances[id]) { try { await db.collection("relances").doc(id).set({ at: new Date().toISOString() }); } catch {} }
+    render(); return;
+  }
+  const po = t.closest("button[data-post]");
+  if (po && db) {
+    po.disabled = true;
+    try { await db.collection("publish_queue").doc(po.dataset.post).set({ status: "demandé", requested_at: new Date().toISOString() }); } catch { po.disabled = false; }
+    return;
+  }
+  const up = t.closest("button[data-unpost]");
+  if (up && db) { up.disabled = true; try { await db.collection("publish_queue").doc(up.dataset.unpost).delete(); } catch { up.disabled = false; } return; }
+  const rs = t.closest("button[data-reset]");
+  if (rs && db) { rs.disabled = true; try { await db.collection("edits").doc(rs.dataset.reset).delete(); } catch { rs.disabled = false; } return; }
+  const r = t.closest("button[data-restore]");
+  if (r && db) { r.disabled = true; try { await db.collection("dismissed").doc(r.dataset.restore).delete(); } catch { r.disabled = false; } return; }
+  const b = t.closest("button.copy");
+  if (!b) return;
+  const e = DATA.events.find(x => x.id === b.dataset.id);
+  const kind = b.dataset.kind || "relance";
+  const label = b.textContent;
+  const txt = message(e, kind);
+  try { await navigator.clipboard.writeText(txt); b.textContent = "Message copié ✓"; }
+  catch { const ta = document.createElement("textarea"); ta.value = txt; ta.rows = 7; ta.style.cssText = "width:100%;margin-top:6px"; b.closest(".item").querySelector(".detail").before(ta); ta.select(); b.textContent = "⌘C pour copier"; }
+  if (kind === "relance" && db && !relances[e.id]) { try { await db.collection("relances").doc(e.id).set({ at: new Date().toISOString() }); } catch {} }
+  setTimeout(() => { b.textContent = label; }, 2500);
+});
+document.addEventListener("keydown", ev => { if (ev.key === "Escape" && popOpen) { popOpen = null; render(); } });
+</script>
+
+<!-- Online version of the veille page (https://planetraves.github.io/event-helper/): appended to template.html
+     by build_github.py. The page is public but holds no data. Login = the planetraves.fr account (email + password,
+     same Supabase auth as the site); everything goes through the Supabase function "veille", which only answers
+     admins and reads / writes the private repo (data/*.json, thumbs/*.jpg; state/*.json = the team's clicks,
+     one commit per click). -->
+<style>
+#pr-login { max-width: 460px; margin: 0 auto; padding: 56px 20px; display: grid; gap: 14px; }
+#pr-login label { display: grid; gap: 4px; font-weight: 600; font-size: 15px; }
+#pr-login input { font: inherit; font-size: 16px; padding: 8px 10px; border: 1.5px solid var(--line); border-radius: 8px; width: 100%; background: var(--surface); color: var(--fg); }
+#pr-login button, #pr-user button { font: inherit; font-weight: 700; color: var(--surface); background: var(--accent); border: 0; border-radius: 999px; padding: 6px 18px; cursor: pointer; justify-self: start; }
+#pr-login button[disabled] { opacity: .6; cursor: wait; }
+#pr-login .err { color: var(--no); font-weight: 600; margin: 0; }
+#pr-login .small { color: var(--muted); font-size: 14px; margin: 0; }
+#pr-login a { color: var(--accent); }
+#pr-user { position: fixed; top: 8px; right: 12px; z-index: 30; font-size: 13px; color: var(--muted); display: flex; gap: 8px; align-items: center; }
+#pr-user button { font-size: 12px; padding: 2px 10px; background: transparent; color: var(--muted); border: 1px solid var(--line); }
+</style>
+<form id="pr-login" hidden>
+  <div class="kicker">Planet Raves</div>
+  <h1>Veille Planet Raves</h1>
+  <p class="lede">Connexion avec votre compte planetraves.fr. La veille est réservée aux admins du site.</p>
+  <label>Email <input id="pr-email" type="email" autocomplete="username" required></label>
+  <label>Mot de passe <input id="pr-pass" type="password" autocomplete="current-password" required></label>
+  <button id="pr-go" type="submit">Se connecter</button>
+  <p class="err" id="pr-err" hidden></p>
+  <p class="small">Mot de passe oublié : le changer depuis <a href="https://planetraves.fr" target="_blank" rel="noopener">planetraves.fr</a>.</p>
+</form>
+<div id="pr-user" hidden><span id="pr-who"></span><button type="button" id="pr-out">Se déconnecter</button></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+(() => {
+  const CONF = {"supabaseUrl": "https://zjdtclevsrcukfkfmgbs.supabase.co", "anonKey": "sb_publishable_71KC1PdJbLSJNIUo08atBg_Fuc1ZYXV", "fn": "https://zjdtclevsrcukfkfmgbs.supabase.co/functions/v1/veille"};  // {supabaseUrl, anonKey, fn} set by build_github.py (public values, same as the site)
+  const STATE = { edits: "state/edits.json", dismissed: "state/dismissed.json", relances: "state/relances.json", publish_queue: "state/publish_queue.json" };
+  const $ = id => document.getElementById(id);
+  const wrap = document.querySelector(".wrap");
+  const sb = supabase.createClient(CONF.supabaseUrl, CONF.anonKey);
+
+  class Refused extends Error {}
+  async function api(body, raw) {
+    const { data: { session } } = await sb.auth.getSession();
+    if (!session) throw new Refused("Session expirée : reconnectez-vous.");
+    const r = await fetch(CONF.fn, { method: "POST", cache: "no-store",
+      headers: { Authorization: `Bearer ${session.access_token}`, apikey: CONF.anonKey, "Content-Type": "application/json" },
+      body: JSON.stringify(body) });
+    if (r.status === 401) throw new Refused("Session expirée : reconnectez-vous.");
+    if (r.status === 403) throw new Refused("Ce compte n'a pas accès à la veille : elle est réservée aux admins de planetraves.fr.");
+    if (raw) return r;
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) { const e = new Error(j.error || `erreur ${r.status}`); e.status = r.status; throw e; }
+    return j;
+  }
+  const readData = async path => JSON.parse((await api({ action: "read", path })).text);
+  async function readState(path) {
+    const j = await api({ action: "read", path });
+    return { json: j.text ? JSON.parse(j.text) : {}, sha: j.sha };
+  }
+
+  // The page's small database API (same calls as the artifact's), backed by state/*.json in the private repo
+  const cache = {}, shas = {}, subs = {};
+  const snap = name => ({ docs: Object.entries(cache[name] || {}).map(([id, v]) => ({ id, exists: true, data: () => v })) });
+  const emit = name => (subs[name] || []).forEach(cb => { try { cb(snap(name)); } catch {} });
+  async function refresh(name) {
+    const { json, sha } = await readState(STATE[name]);
+    if (sha !== shas[name] || !(name in cache)) { shas[name] = sha; cache[name] = json; emit(name); }
+  }
+  async function mutate(name, change, message) {
+    for (let attempt = 0; attempt < 4; attempt++) {
+      const { json, sha } = await readState(STATE[name]);
+      change(json);
+      try {
+        const out = await api({ action: "write", path: STATE[name], text: JSON.stringify(json, null, 1) + "\n", sha, message });
+        shas[name] = out.sha; cache[name] = json; emit(name); return;
+      } catch (e) {
+        if (e.status !== 409) throw e;
+        await new Promise(res => setTimeout(res, 400 + Math.random() * 800));  // someone wrote meanwhile: retry on their version
+      }
+    }
+    throw new Error("conflit d'écriture");
+  }
+  const LABEL = { edits: "fiche modifiée", dismissed: "retiré de la veille", relances: "relance", publish_queue: "demande de publication" };
+  const db = { collection: name => ({
+    doc: id => ({
+      set: data => mutate(name, m => { m[id] = data; }, `${LABEL[name] || name} : ${id}`),
+      delete: () => mutate(name, m => { delete m[id]; }, `${LABEL[name] || name} annulé(e) : ${id}`),
+    }),
+    onSnapshot: cb => { (subs[name] = subs[name] || []).push(cb); if (name in cache) cb(snap(name)); },
+  }) };
+
+  // Posters: read from the private repo through the function, only when they come into view
+  const PIX = "data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==";
+  const blobs = {}, loading = {};
+  function loadThumb(n) {
+    if (!loading[n]) loading[n] = api({ action: "read", path: `thumbs/${n}.jpg` }, true)
+      .then(r => r.ok ? r.blob() : null).then(b => { if (b) blobs[n] = URL.createObjectURL(b); return blobs[n]; })
+      .catch(() => null);
+    return loading[n];
+  }
+  const io = new IntersectionObserver(entries => entries.forEach(en => {
+    if (!en.isIntersecting) return;
+    const img = en.target; io.unobserve(img);
+    loadThumb(img.dataset.thumb).then(u => { if (u) img.src = u; });
+  }));
+  new MutationObserver(() => document.querySelectorAll("img[data-thumb]:not([data-io])").forEach(img => {
+    img.dataset.io = "1";
+    if (blobs[img.dataset.thumb]) img.src = blobs[img.dataset.thumb]; else io.observe(img);
+  })).observe(document.body, { childList: true, subtree: true });
+
+  function showLogin(msg) {
+    wrap.hidden = true; $("pr-user").hidden = true; $("pr-login").hidden = false;
+    $("pr-go").disabled = false;
+    $("pr-err").hidden = !msg; $("pr-err").textContent = msg || "";
+  }
+  let started = false;
+  async function start() {
+    const me = await api({ action: "whoami" });
+    const [data, sources, accounts] = await Promise.all([
+      readData("data/events.json"), readData("data/sources.json"), readData("data/site_accounts.json").catch(() => [])]);
+    await Promise.all(Object.keys(STATE).map(refresh));
+    window.__VEILLE_DATA = { ...data, sources_config: sources,
+      accounts: accounts.filter(a => !String(a.name).includes("@")).map(a => ({ name: a.name, role: a.role })) };
+    window.__VEILLE_DB = db;
+    window.__VEILLE_THUMB = n => blobs[n] || PIX;
+    $("pr-who").textContent = `Connecté·e : ${me.name}`;
+    $("pr-login").hidden = true; $("pr-user").hidden = false; wrap.hidden = false;
+    if (!started) {
+      started = true;
+      const app = document.createElement("script");
+      app.textContent = $("veille-app").textContent;
+      document.body.appendChild(app);
+      setInterval(() => Object.keys(STATE).forEach(n => refresh(n).catch(() => {})), 60000);  // see the others' changes
+    }
+  }
+  async function fail(e) {
+    if (e instanceof Refused) await sb.auth.signOut({ scope: "local" });
+    showLogin(e.message || "Connexion impossible");
+  }
+  $("pr-login").onsubmit = async ev => {
+    ev.preventDefault();
+    $("pr-go").disabled = true; $("pr-err").hidden = true;
+    const { error } = await sb.auth.signInWithPassword({ email: $("pr-email").value.trim(), password: $("pr-pass").value });
+    if (error) return showLogin("Email ou mot de passe incorrect.");
+    start().catch(fail);
+  };
+  $("pr-out").onclick = async () => { await sb.auth.signOut({ scope: "local" }); location.reload(); };
+  wrap.hidden = true;
+  sb.auth.getSession().then(({ data: { session } }) => session ? start().catch(fail) : showLogin());
+})();
+</script>
